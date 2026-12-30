@@ -7,6 +7,7 @@ import { ModelLabView } from "./components/ModelLabView";
 import { ScenarioDrawer } from "./components/ScenarioDrawer";
 import { TransitMap } from "./components/TransitMap";
 import { api, type LiveConditionsPayload } from "./lib/api";
+import type { LangCode } from "./lib/i18n";
 import type {
   ForecastPoint,
   HotspotsPayload,
@@ -47,6 +48,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [refreshIntervalSec, setRefreshIntervalSec] = useState<number>(0);
   const [liveConditions, setLiveConditions] = useState<LiveConditionsPayload | null>(null);
+  const [lang, setLang] = useState<LangCode>("en");
 
   const simAbortRef = useRef<AbortController | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
@@ -258,6 +260,8 @@ export default function App() {
       latencyMs={latencyMs}
       weatherBadge={weatherBadge}
       trafficLive={liveConditions?.traffic.live}
+      lang={lang}
+      onLangChange={setLang}
     >
       {activeTab === "command" && (
         <div className="flex h-full w-full flex-col overflow-hidden lg:flex-row">
@@ -300,6 +304,7 @@ export default function App() {
             onSelectPreset={handleSelectPreset}
             onRun={() => void runSimulation(scenario)}
             onReset={handleReset}
+            lang={lang}
           />
         </div>
       )}
@@ -331,6 +336,7 @@ export default function App() {
           scenario={scenario}
           offlineMode={offlineMode}
           offlineBasemap={offlineBasemap}
+          lang={lang}
         />
       )}
     </LayoutShell>

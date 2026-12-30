@@ -1,0 +1,351 @@
+export type LangCode = "en" | "ta" | "kn" | "ml" | "te" | "hi";
+
+export const LANGUAGES: { code: LangCode; native: string; label: string }[] = [
+  { code: "en", native: "English", label: "English" },
+  { code: "ta", native: "தமிழ்", label: "Tamil" },
+  { code: "kn", native: "ಕನ್ನಡ", label: "Kannada" },
+  { code: "ml", native: "മലയാളം", label: "Malayalam" },
+  { code: "te", native: "తెలుగు", label: "Telugu" },
+  { code: "hi", native: "हिन्दी", label: "Hindi" },
+];
+
+export interface Strings {
+  subtitle: string;
+  tabMap: string;
+  tabPlan: string;
+  tabLab: string;
+  tabFind: string;
+  liveTrafficOn: string;
+  trafficKeyNeeded: string;
+  offlineOn: string;
+  worksOffline: string;
+  savedMap: string;
+  liveOsmMap: string;
+  // Find a bus (CommuterView)
+  findTitle: string;
+  findSubtitle: string;
+  startingStop: string;
+  goingTo: string;
+  swapStops: string;
+  checkingRoutes: string;
+  chooseDifferent: string;
+  bestChoice: string;
+  directBus: string;
+  oneChange: string;
+  wait: string;
+  ride: string;
+  every: string;
+  changeAt: string;
+  walkNote: string;
+  stopSingular: string;
+  stopPlural: string;
+  seatsAvailable: string;
+  standingRoom: string;
+  veryCrowded: string;
+  startTag: string;
+  endTag: string;
+  changeTag: string;
+  disclaimerNote: string;
+  // Scenario drawer basics
+  trySituation: string;
+  reset: string;
+  applyPlan: string;
+  updatingPlan: string;
+  extraCrowd: string;
+  rainfall: string;
+  roadTraffic: string;
+  light: string;
+  normal: string;
+  heavy: string;
+}
+
+export const I18N: Record<LangCode, Strings> = {
+  en: {
+    subtitle: "Coimbatore 50 km smart bus planner",
+    tabMap: "Live map",
+    tabPlan: "Bus plan (MILP)",
+    tabLab: "How AI works",
+    tabFind: "Find a bus",
+    liveTrafficOn: "Live traffic ON",
+    trafficKeyNeeded: "Traffic key needed",
+    offlineOn: "Offline mode ON",
+    worksOffline: "Works offline",
+    savedMap: "Using saved 50 km map",
+    liveOsmMap: "Using live OSM map",
+    findTitle: "Find the best bus in Coimbatore",
+    findSubtitle: "Pick your start and destination to see direct buses, changes, waiting times, and crowding.",
+    startingStop: "Starting stop",
+    goingTo: "Going to",
+    swapStops: "Swap stops",
+    checkingRoutes: "Checking bus routes and waiting times…",
+    chooseDifferent: "Please choose two different stops above.",
+    bestChoice: "Best choice",
+    directBus: "Direct bus",
+    oneChange: "1 bus change",
+    wait: "Wait",
+    ride: "Ride",
+    every: "Every",
+    changeAt: "Change bus at",
+    walkNote: "~2–3 min walk",
+    stopSingular: "stop",
+    stopPlural: "stops",
+    seatsAvailable: "Seats available",
+    standingRoom: "Standing room",
+    veryCrowded: "Very crowded",
+    startTag: "Start",
+    endTag: "End",
+    changeTag: "Change",
+    disclaimerNote:
+      "Routes, waiting times, and crowding are simulated estimates inspired by Coimbatore TNSTC corridors — not live official TNSTC GPS arrivals.",
+    trySituation: "Try a real situation",
+    reset: "Reset",
+    applyPlan: "Apply AI plan",
+    updatingPlan: "Updating plan…",
+    extraCrowd: "Extra crowd on a road",
+    rainfall: "Rainfall",
+    roadTraffic: "Road traffic",
+    light: "Light",
+    normal: "Normal",
+    heavy: "Heavy",
+  },
+  ta: {
+    subtitle: "கோயம்புத்தூர் 50 கி.மீ ஸ்மார்ட் பேருந்து திட்டமிடல்",
+    tabMap: "நேரலை வரைபடம்",
+    tabPlan: "பேருந்து திட்டம் (MILP)",
+    tabLab: "AI செயல்படும் விதம்",
+    tabFind: "பேருந்து தேடு",
+    liveTrafficOn: "நேரலை போக்குவரத்து இயக்கம்",
+    trafficKeyNeeded: "போக்குவரத்து விசை தேவை",
+    offlineOn: "ஆஃப்லைன் நிலை இயக்கம்",
+    worksOffline: "ஆஃப்லைனிலும் இயங்கும்",
+    savedMap: "சேமித்த 50 கி.மீ வரைபடம்",
+    liveOsmMap: "நேரலை OSM வரைபடம்",
+    findTitle: "கோயம்புத்தூரில் சிறந்த பேருந்தைக் கண்டறியவும்",
+    findSubtitle: "நேரடி பேருந்துகள், மாற்றங்கள், காத்திருப்பு நேரம் மற்றும் கூட்டத்தை அறிய தொடக்க மற்றும் சேருமிடத்தைத் தேர்ந்தெடுக்கவும்.",
+    startingStop: "தொடக்க நிறுத்தம்",
+    goingTo: "சேருமிடம்",
+    swapStops: "இடங்களை மாற்று",
+    checkingRoutes: "பேருந்து வழித்தடங்கள் மற்றும் நேரங்களைச் சரிபார்க்கிறது…",
+    chooseDifferent: "தயவுசெய்து இரண்டு வெவ்வேறு நிறுத்தங்களைத் தேர்ந்தெடுக்கவும்.",
+    bestChoice: "சிறந்த தேர்வு",
+    directBus: "நேரடி பேருந்து",
+    oneChange: "1 பேருந்து மாற்றம்",
+    wait: "காத்திருப்பு",
+    ride: "பயணம்",
+    every: "ஒவ்வொரு",
+    changeAt: "பேருந்து மாற வேண்டிய இடம்:",
+    walkNote: "~2–3 நிமிட நடை",
+    stopSingular: "நிறுத்தம்",
+    stopPlural: "நிறுத்தங்கள்",
+    seatsAvailable: "இருக்கைகள் உள்ளன",
+    standingRoom: "நிற்கும் இடம் மட்டுமே",
+    veryCrowded: "மிகவும் கூட்டம்",
+    startTag: "தொடக்கம்",
+    endTag: "முடிவு",
+    changeTag: "மாற்றம்",
+    disclaimerNote:
+      "வழித்தடங்கள், காத்திருப்பு நேரம் மற்றும் கூட்டம் ஆகியவை கோயம்புத்தூர் TNSTC மாதிரி மதிப்பீடுகள் மட்டுமே — அதிகாரப்பூர்வ நேரலை GPS தகவல் அல்ல.",
+    trySituation: "சூழ்நிலையை முயற்சிக்கவும்",
+    reset: "மீட்டமை",
+    applyPlan: "AI திட்டத்தைப் பயன்படுத்து",
+    updatingPlan: "திட்டம் புதுப்பிக்கப்படுகிறது…",
+    extraCrowd: "சாலையில் கூடுதல் கூட்டம்",
+    rainfall: "மழைப்பொழிவு",
+    roadTraffic: "சாலைப் போக்குவரத்து",
+    light: "குறைவு",
+    normal: "சாதாரணம்",
+    heavy: "அதிகம்",
+  },
+  kn: {
+    subtitle: "ಕೊಯಮತ್ತೂರು 50 ಕಿ.ಮೀ ಸ್ಮಾರ್ಟ್ ಬಸ್ ಯೋಜನೆ",
+    tabMap: "ಲೈವ್ ನಕ್ಷೆ",
+    tabPlan: "ಬಸ್ ಯೋಜನೆ (MILP)",
+    tabLab: "AI ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+    tabFind: "ಬಸ್ ಹುಡುಕಿ",
+    liveTrafficOn: "ಲೈವ್ ಟ್ರಾಫಿಕ್ ಆನ್",
+    trafficKeyNeeded: "ಟ್ರಾಫಿಕ್ ಕೀ ಅಗತ್ಯವಿದೆ",
+    offlineOn: "ಆಫ್‌ಲೈನ್ ಮೋಡ್ ಆನ್",
+    worksOffline: "ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+    savedMap: "ಉಳಿಸಿದ 50 ಕಿ.ಮೀ ನಕ್ಷೆ",
+    liveOsmMap: "ಲೈವ್ OSM ನಕ್ಷೆ",
+    findTitle: "ಕೊಯಮತ್ತೂರಿನಲ್ಲಿ ಉತ್ತಮ ಬಸ್ ಹುಡುಕಿ",
+    findSubtitle: "ನೇರ ಬಸ್‌ಗಳು, ಬದಲಾವಣೆಗಳು, ಕಾಯುವ ಸಮಯ ಮತ್ತು ಜನಸಂದಣಿಯನ್ನು ನೋಡಲು ಪ್ರಾರಂಭ ಮತ್ತು ಗಮ್ಯಸ್ಥಾನವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+    startingStop: "ಪ್ರಾರಂಭದ ನಿಲ್ದಾಣ",
+    goingTo: "ಗಮ್ಯಸ್ಥಾನ",
+    swapStops: "ನಿಲ್ದಾಣಗಳನ್ನು ಬದಲಿಸಿ",
+    checkingRoutes: "ಬಸ್ ಮಾರ್ಗಗಳು ಮತ್ತು ಕಾಯುವ ಸಮಯವನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
+    chooseDifferent: "ದಯವಿಟ್ಟು ಎರಡು ವಿಭಿನ್ನ ನಿಲ್ದಾಣಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+    bestChoice: "ಉತ್ತಮ ಆಯ್ಕೆ",
+    directBus: "ನೇರ ಬಸ್",
+    oneChange: "1 ಬಸ್ ಬದಲಾವಣೆ",
+    wait: "ಕಾಯುವಿಕೆ",
+    ride: "ಪ್ರಯಾಣ",
+    every: "ಪ್ರತಿ",
+    changeAt: "ಬಸ್ ಬದಲಾಯಿಸಿ:",
+    walkNote: "~2–3 ನಿಮಿಷ ನಡಿಗೆ",
+    stopSingular: "ನಿಲ್ದಾಣ",
+    stopPlural: "ನಿಲ್ದಾಣಗಳು",
+    seatsAvailable: "ಸೀಟುಗಳು ಲಭ್ಯವಿದೆ",
+    standingRoom: "ನಿಂತುಕೊಳ್ಳಲು ಜಾಗ",
+    veryCrowded: "ಬಹಳ ಜನಸಂದಣಿ",
+    startTag: "ಪ್ರಾರಂಭ",
+    endTag: "ಅಂತ್ಯ",
+    changeTag: "ಬದಲಾವಣೆ",
+    disclaimerNote:
+      "ಮಾರ್ಗಗಳು, ಕಾಯುವ ಸಮಯ ಮತ್ತು ಜನಸಂದಣಿಯು ಕೊಯಮತ್ತೂರು TNSTC ಆಧಾರಿತ ಸಿಮ್ಯುಲೇಶನ್ ಅಂದಾಜುಗಳು — ಲೈವ್ ಅಧಿಕೃತ GPS ಮಾಹಿತಿ ಅಲ್ಲ.",
+    trySituation: "ಪರಿಸ್ಥಿತಿಯನ್ನು ಪ್ರಯತ್ನಿಸಿ",
+    reset: "ಮರುಹೊಂದಿಸಿ",
+    applyPlan: "AI ಯೋಜನೆ ಅನ್ವಯಿಸಿ",
+    updatingPlan: "ಯೋಜನೆ ನವೀಕರಿಸಲಾಗುತ್ತಿದೆ…",
+    extraCrowd: "ರಸ್ತೆಯಲ್ಲಿ ಹೆಚ್ಚುವರಿ ಜನಸಂದಣಿ",
+    rainfall: "ಮಳೆ",
+    roadTraffic: "ರಸ್ತೆ ಸಂಚಾರ",
+    light: "ಕಡಿಮೆ",
+    normal: "ಸಾಮಾನ್ಯ",
+    heavy: "ಹೆಚ್ಚು",
+  },
+  ml: {
+    subtitle: "കോയമ്പത്തൂർ 50 കി.മീ സ്മാർട്ട് ബസ് പ്ലാനർ",
+    tabMap: "ലൈവ് മാപ്പ്",
+    tabPlan: "ബസ് പ്ലാൻ (MILP)",
+    tabLab: "AI പ്രവർത്തിക്കുന്നത് എങ്ങനെ",
+    tabFind: "ബസ് കണ്ടെത്തുക",
+    liveTrafficOn: "ലൈവ് ട്രാഫിക് ഓൺ",
+    trafficKeyNeeded: "ട്രാഫിക് കീ ആവശ്യമാണ്",
+    offlineOn: "ഓഫ്‌ലൈൻ മോഡ് ഓൺ",
+    worksOffline: "ഓഫ്‌ലൈനിൽ പ്രവർത്തിക്കുന്നു",
+    savedMap: "സേവ് ചെയ്ത 50 കി.മീ മാപ്പ്",
+    liveOsmMap: "ലൈവ് OSM മാപ്പ്",
+    findTitle: "കോയമ്പത്തൂരിലെ മികച്ച ബസ് കണ്ടെത്തുക",
+    findSubtitle: "നേരിട്ടുള്ള ബസുകൾ, മാറ്റങ്ങൾ, കാത്തിരിപ്പ് സമയം, തിരക്ക് എന്നിവ കാണാൻ സ്റ്റോപ്പുകൾ തിരഞ്ഞെടുക്കുക.",
+    startingStop: "ആരംഭ സ്റ്റോപ്പ്",
+    goingTo: "ലക്ഷ്യസ്ഥാനം",
+    swapStops: "സ്റ്റോപ്പുകൾ മാറ്റുക",
+    checkingRoutes: "ബസ് റൂട്ടുകളും സമയവും പരിശോധിക്കുന്നു…",
+    chooseDifferent: "ദയവായി രണ്ട് വ്യത്യസ്ത സ്റ്റോപ്പുകൾ തിരഞ്ഞെടുക്കുക.",
+    bestChoice: "മികച്ച തിരഞ്ഞെടുപ്പ്",
+    directBus: "നേരിട്ടുള്ള ബസ്",
+    oneChange: "1 ബസ് മാറ്റം",
+    wait: "കാത്തിരിപ്പ്",
+    ride: "യാത്ര",
+    every: "ഓരോ",
+    changeAt: "ബസ് മാറേണ്ട സ്ഥലം:",
+    walkNote: "~2–3 മിനിറ്റ് നടപ്പ്",
+    stopSingular: "സ്റ്റോപ്പ്",
+    stopPlural: "സ്റ്റോപ്പുകൾ",
+    seatsAvailable: "സീറ്റുകൾ ലഭ്യമാണ്",
+    standingRoom: "നിൽക്കാനുള്ള സ്ഥലം",
+    veryCrowded: "വലിയ തിരക്ക്",
+    startTag: "ആരംഭം",
+    endTag: "അവസാനം",
+    changeTag: "മാറ്റം",
+    disclaimerNote:
+      "റൂട്ടുകളും കാത്തിരിപ്പ് സമയവും തിരക്കും കോയമ്പത്തൂർ TNSTC മാതൃകയിലുള്ള സിമുലേഷൻ കണക്കുകളാണ് — ഔദ്യോഗിക ലൈവ് GPS വിവരമല്ല.",
+    trySituation: "ഒരു സാഹചര്യം പരീക്ഷിക്കുക",
+    reset: "റീസെറ്റ്",
+    applyPlan: "AI പ്ലാൻ നടപ്പിലാക്കുക",
+    updatingPlan: "പ്ലാൻ പുതുക്കുന്നു…",
+    extraCrowd: "റോഡിൽ അധിക തിരക്ക്",
+    rainfall: "മഴ",
+    roadTraffic: "റോഡ് ഗതാഗതം",
+    light: "കുറവ്",
+    normal: "സാധാരണം",
+    heavy: "കനത്തത്",
+  },
+  te: {
+    subtitle: "కోయంబత్తూర్ 50 కి.మీ స్మార్ట్ బస్ ప్లానర్",
+    tabMap: "లైవ్ మ్యాప్",
+    tabPlan: "బస్ ప్లాన్ (MILP)",
+    tabLab: "AI ఎలా పని చేస్తుంది",
+    tabFind: "బస్ కనుగొనండి",
+    liveTrafficOn: "లైవ్ ట్రాఫిక్ ఆన్",
+    trafficKeyNeeded: "ట్రాఫిక్ కీ అవసరం",
+    offlineOn: "ఆఫ్‌లైన్ మోడ్ ఆన్",
+    worksOffline: "ఆఫ్‌లైన్‌లో పనిచేస్తుంది",
+    savedMap: "సేవ్ చేసిన 50 కి.మీ మ్యాప్",
+    liveOsmMap: "లైవ్ OSM మ్యాప్",
+    findTitle: "కోయంబత్తూరులో ఉత్తమ బస్సును కనుగొనండి",
+    findSubtitle: "నేరుగా వెళ్లే బస్సులు, మార్పులు, వేచి ఉండే సమయం మరియు రద్దీని చూడటానికి స్టాప్‌లను ఎంచుకోండి.",
+    startingStop: "ప్రారంభ స్టాప్",
+    goingTo: "గమ్యస్థానం",
+    swapStops: "స్టాప్‌లను మార్చండి",
+    checkingRoutes: "బస్ మార్గాలు మరియు వేచి ఉండే సమయాన్ని తనిఖీ చేస్తోంది…",
+    chooseDifferent: "దయచేసి రెండు వేర్వేరు స్టాప్‌లను ఎంచుకోండి.",
+    bestChoice: "ఉత్తమ ఎంపిక",
+    directBus: "డైరెక్ట్ బస్",
+    oneChange: "1 బస్ మార్పు",
+    wait: "వేచి ఉండటం",
+    ride: "ప్రయాణం",
+    every: "ప్రతి",
+    changeAt: "బస్ మారాల్సిన చోటు:",
+    walkNote: "~2–3 నిమిషాల నడక",
+    stopSingular: "స్టాప్",
+    stopPlural: "స్టాప్‌లు",
+    seatsAvailable: "సీట్లు అందుబాటులో ఉన్నాయి",
+    standingRoom: "నిలబడటానికి స్థలం",
+    veryCrowded: "చాలా రద్దీ",
+    startTag: "ప్రారంభం",
+    endTag: "ముగింపు",
+    changeTag: "మార్పు",
+    disclaimerNote:
+      "మార్గాలు, వేచి ఉండే సమయం మరియు రద్దీ కోయంబత్తూర్ TNSTC ఆధారిత అంచనాలు మాత్రమే — లైవ్ అధికారిక GPS సమాచారం కాదు.",
+    trySituation: "ఒక పరిస్థితిని ప్రయత్నించండి",
+    reset: "రీసెట్",
+    applyPlan: "AI ప్లాన్ వర్తింపజేయండి",
+    updatingPlan: "ప్లాన్ అప్‌డేట్ అవుతోంది…",
+    extraCrowd: "రోడ్డుపై అదనపు రద్దీ",
+    rainfall: "వర్షపాతం",
+    roadTraffic: "రోడ్డు ట్రాఫిక్",
+    light: "తక్కువ",
+    normal: "సాధారణం",
+    heavy: "భారీ",
+  },
+  hi: {
+    subtitle: "कोयंबटूर 50 किमी स्मार्ट बस प्लानर",
+    tabMap: "लाइव मैप",
+    tabPlan: "बस प्लान (MILP)",
+    tabLab: "AI कैसे काम करता है",
+    tabFind: "बस खोजें",
+    liveTrafficOn: "लाइव ट्रैफ़िक चालू",
+    trafficKeyNeeded: "ट्रैफ़िक कुंजी चाहिए",
+    offlineOn: "ऑफ़लाइन मोड चालू",
+    worksOffline: "ऑफ़लाइन भी चलता है",
+    savedMap: "सहेजा गया 50 किमी मैप",
+    liveOsmMap: "लाइव OSM मैप",
+    findTitle: "कोयंबटूर में सबसे अच्छी बस खोजें",
+    findSubtitle: "सीधी बसें, बदलाव, प्रतीक्षा समय और भीड़ देखने के लिए अपना शुरुआती और अंतिम स्टॉप चुनें।",
+    startingStop: "शुरुआती स्टॉप",
+    goingTo: "गंतव्य",
+    swapStops: "स्टॉप बदलें",
+    checkingRoutes: "बस रूट और प्रतीक्षा समय जांचा जा रहा है…",
+    chooseDifferent: "कृपया दो अलग-अलग स्टॉप चुनें।",
+    bestChoice: "सबसे अच्छा विकल्प",
+    directBus: "सीधी बस",
+    oneChange: "1 बस बदलाव",
+    wait: "प्रतीक्षा",
+    ride: "यात्रा",
+    every: "हर",
+    changeAt: "यहाँ बस बदलें:",
+    walkNote: "~2–3 मिनट पैदल",
+    stopSingular: "स्टॉप",
+    stopPlural: "स्टॉप",
+    seatsAvailable: "सीटें उपलब्ध हैं",
+    standingRoom: "खड़े होने की जगह",
+    veryCrowded: "बहुत ज़्यादा भीड़",
+    startTag: "शुरू",
+    endTag: "अंत",
+    changeTag: "बदलाव",
+    disclaimerNote:
+      "ये रूट, प्रतीक्षा समय और भीड़ कोयंबटूर TNSTC मॉडल पर आधारित अनुमान हैं — लाइव आधिकारिक GPS जानकारी नहीं।",
+    trySituation: "स्थिति आज़माएं",
+    reset: "रीसेट",
+    applyPlan: "AI प्लान लागू करें",
+    updatingPlan: "प्लान अपडेट हो रहा है…",
+    extraCrowd: "सड़क पर अतिरिक्त भीड़",
+    rainfall: "बारिश",
+    roadTraffic: "सड़क ट्रैफ़िक",
+    light: "हल्का",
+    normal: "सामान्य",
+    heavy: "भारी",
+  },
+};

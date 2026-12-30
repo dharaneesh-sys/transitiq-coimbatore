@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, CloudRain, Play, Radio, RotateCcw, Shield, ShieldOff, Sparkles, Zap } from "lucide-react";
 import type { LiveConditionsPayload } from "../lib/api";
+import { I18N, type LangCode } from "../lib/i18n";
 import type { CorridorDef, IncidentDef, PresetDef, ScenarioInput, TrafficLevel } from "../types/api";
 
 interface ScenarioDrawerProps {
@@ -16,6 +17,7 @@ interface ScenarioDrawerProps {
   onSelectPreset: (preset: PresetDef) => void;
   onRun: () => void;
   onReset: () => void;
+  lang: LangCode;
 }
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -52,14 +54,16 @@ export function ScenarioDrawer({
   onSelectPreset,
   onRun,
   onReset,
+  lang,
 }: ScenarioDrawerProps) {
+  const t = I18N[lang];
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   return (
     <aside className="glass-panel flex h-full w-full shrink-0 flex-col border-l border-emerald-600/20 lg:w-[335px]">
       <div className="flex items-center justify-between border-b border-emerald-600/15 px-4 py-3">
         <div>
-          <h2 className="font-display text-sm font-bold text-[#0B251B]">Try a real situation</h2>
+          <h2 className="font-display text-sm font-bold text-[#0B251B]">{t.trySituation}</h2>
           <p className="text-[11px] text-[#3A5F4E]">50 km radius · 19 routes · 61 stops</p>
         </div>
         <button
@@ -68,7 +72,7 @@ export function ScenarioDrawer({
           className="flex items-center gap-1 rounded-lg border border-emerald-600/25 bg-white/60 px-2.5 py-1 text-[11px] font-medium text-emerald-900 transition-colors hover:bg-emerald-500/15"
         >
           <RotateCcw className="h-3 w-3" />
-          Reset
+          {t.reset}
         </button>
       </div>
 
@@ -142,7 +146,7 @@ export function ScenarioDrawer({
         <div className="glass-card space-y-3 rounded-xl p-3.5">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#0B251B]">Extra crowd on a road</span>
+              <span className="font-semibold text-[#0B251B]">{t.extraCrowd}</span>
               <span className="font-mono-num font-bold text-emerald-700">+{scenario.surge_pct}%</span>
             </div>
             <select
@@ -171,7 +175,7 @@ export function ScenarioDrawer({
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-semibold text-[#0B251B]">
                 <CloudRain className="h-3.5 w-3.5 text-emerald-600" />
-                Rainfall
+                {t.rainfall}
               </span>
               <span className="font-mono-num font-semibold text-[#0B251B]">
                 {scenario.rain_mm === 0 ? "Dry" : `${scenario.rain_mm} mm/hr`}
@@ -189,13 +193,13 @@ export function ScenarioDrawer({
           </div>
 
           <div className="space-y-1.5 border-t border-emerald-600/15 pt-3">
-            <div className="text-xs font-semibold text-[#0B251B]">Road traffic</div>
+            <div className="text-xs font-semibold text-[#0B251B]">{t.roadTraffic}</div>
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
-                  { id: "low", label: "Light" },
-                  { id: "moderate", label: "Normal" },
-                  { id: "heavy", label: "Heavy" },
+                  { id: "low", label: t.light },
+                  { id: "moderate", label: t.normal },
+                  { id: "heavy", label: t.heavy },
                 ] as { id: TrafficLevel; label: string }[]
               ).map((lvl) => (
                 <button
@@ -323,7 +327,7 @@ export function ScenarioDrawer({
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-60"
         >
           <Play className="h-4 w-4 fill-current" />
-          {running ? "Updating plan…" : "Apply AI plan"}
+          {running ? t.updatingPlan : t.applyPlan}
         </button>
       </div>
     </aside>

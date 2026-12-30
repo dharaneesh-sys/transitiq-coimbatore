@@ -1,4 +1,5 @@
-import { Bus, Cpu, Map, Search, Wifi, WifiOff } from "lucide-react";
+import { Bus, Cpu, Globe, Map, Search, Wifi, WifiOff } from "lucide-react";
+import { I18N, LANGUAGES, type LangCode } from "../lib/i18n";
 
 export type AppTab = "command" | "optimizer" | "lab" | "commuter";
 
@@ -10,20 +11,10 @@ interface LayoutShellProps {
   latencyMs: number | null;
   weatherBadge?: string | null;
   trafficLive?: boolean;
+  lang: LangCode;
+  onLangChange: (lang: LangCode) => void;
   children: React.ReactNode;
 }
-
-const TABS: {
-  id: AppTab;
-  label: string;
-  hint: string;
-  icon: React.FC<{ className?: string }>;
-}[] = [
-  { id: "command", label: "Live map", hint: "50 km Coimbatore bus network", icon: Map },
-  { id: "optimizer", label: "Bus plan (MILP)", hint: "Where buses move & why", icon: Bus },
-  { id: "lab", label: "How AI works", hint: "Accuracy & proof (ML)", icon: Cpu },
-  { id: "commuter", label: "Find a bus", hint: "For everyday riders", icon: Search },
-];
 
 export function LayoutShell({
   activeTab,
@@ -33,8 +24,23 @@ export function LayoutShell({
   latencyMs,
   weatherBadge,
   trafficLive,
+  lang,
+  onLangChange,
   children,
 }: LayoutShellProps) {
+  const t = I18N[lang];
+  const TABS: {
+    id: AppTab;
+    label: string;
+    hint: string;
+    icon: React.FC<{ className?: string }>;
+  }[] = [
+    { id: "command", label: t.tabMap, hint: "50 km Coimbatore bus network", icon: Map },
+    { id: "optimizer", label: t.tabPlan, hint: "Where buses move & why", icon: Bus },
+    { id: "lab", label: t.tabLab, hint: "Accuracy & proof (ML)", icon: Cpu },
+    { id: "commuter", label: t.tabFind, hint: "For everyday riders", icon: Search },
+  ];
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden text-[#0B251B]">
       <header className="glass-panel z-20 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-emerald-600/20 px-5 py-3">
@@ -48,7 +54,7 @@ export function LayoutShell({
               TRANSITIQ
             </div>
             <div className="text-xs text-[#3A5F4E]">
-              Coimbatore 50 km smart bus planner
+              {t.subtitle}
             </div>
           </div>
         </div>
@@ -76,8 +82,23 @@ export function LayoutShell({
           })}
         </nav>
 
-        {/* Live status pills & offline toggle — pure green glass */}
-        <div className="flex items-center gap-2">
+        {/* Language selector, live status pills & offline toggle */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-xl border border-emerald-600/25 bg-white/60 px-2.5 py-1.5 backdrop-blur">
+            <Globe className="h-3.5 w-3.5 text-emerald-700" />
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => onLangChange(e.target.value as LangCode)}
+              className="bg-transparent text-xs font-semibold text-emerald-950 outline-none"
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.native}
+                </option>
+              ))}
+            </select>
+          </div>
           {weatherBadge && (
             <span
               title="Live Coimbatore weather from Open-Meteo (free, no key)"
@@ -94,7 +115,7 @@ export function LayoutShell({
             }
             className="hidden rounded-lg border border-emerald-600/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-900 backdrop-blur xl:inline-flex"
           >
-            {trafficLive ? "Live traffic ON" : "Traffic key needed"}
+            {trafficLive ? t.liveTrafficOn : t.trafficKeyNeeded}
           </span>
           <button
             onClick={onToggleOffline}
@@ -107,13 +128,13 @@ export function LayoutShell({
           >
             {offlineMode ? <WifiOff className="h-4 w-4" /> : <Wifi className="h-4 w-4" />}
             <span className="text-left leading-tight">
-              {offlineMode ? "Offline mode ON" : "Works offline"}
+              {offlineMode ? t.offlineOn : t.worksOffline}
               <span className="block text-[10px] font-normal opacity-85">
                 {offlineMode
-                  ? "Using saved 50 km map"
+                  ? t.savedMap
                   : latencyMs !== null
-                    ? `Live map · ${latencyMs} ms`
-                    : "Using live OSM map"}
+                    ? `Live · ${latencyMs} ms`
+                    : t.liveOsmMap}
               </span>
             </span>
           </button>
