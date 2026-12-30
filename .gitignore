@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+backend/.venv/
+.venv/
+
+# Build & caches
+frontend/dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+
+# Local tooling metadata
+.omo/
+.codegraph
+
+# OS & env
+.DS_Store
+.env
+.env.*
