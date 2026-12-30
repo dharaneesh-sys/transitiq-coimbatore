@@ -18,6 +18,16 @@ const QUICK_TRIPS = [
   { label: "Gandhipuram to Pollachi", from: "GPM", to: "PLC" },
 ];
 
+function shortStopName(name: string): string {
+  return name
+    .replace(" Central Bus Stand", "")
+    .replace(" Bus Stand", "")
+    .replace(" / CMCH Hospital", " (CMCH)")
+    .replace(" Junction", " Jct")
+    .split("/")[0]
+    .trim();
+}
+
 function crowdingClass(label: string) {
   if (label === "Seats available") return "bg-[#ECFDF5] text-[#047857]";
   if (label === "Standing room") return "bg-[#FFFBEB] text-[#B45309]";
@@ -122,8 +132,9 @@ export function CommuterView({ network, scenario, offlineMode, offlineBasemap }:
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
       map.addSource("legs", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addLayer({ id: "legs-casing", type: "line", source: "legs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#FFFFFF", "line-width": 9, "line-opacity": 0.95 } });
-      map.addLayer({ id: "legs-line", type: "line", source: "legs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 5, "line-opacity": 0.95 } });
+      map.addLayer({ id: "legs-casing", type: "line", source: "legs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#FFFFFF", "line-width": 10, "line-opacity": 0.96 } });
+      map.addLayer({ id: "legs-line-primary", type: "line", source: "legs", filter: ["==", ["get", "legIdx"], 0], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#059669", "line-width": 5.5, "line-opacity": 0.96 } });
+      map.addLayer({ id: "legs-line-transfer", type: "line", source: "legs", filter: [">", ["get", "legIdx"], 0], layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#065F46", "line-width": 5.5, "line-dasharray": [2.2, 1.4], "line-opacity": 0.96 } });
       mapRef.current = map;
       setMapTick((t) => t + 1);
     });
@@ -154,7 +165,7 @@ export function CommuterView({ network, scenario, offlineMode, offlineBasemap }:
       type: "FeatureCollection",
       features: selectedOption.legs.map((leg, idx) => ({
         type: "Feature",
-        properties: { color: idx === 0 ? "#059669" : "#065F46" },
+        properties: { legIdx: idx, color: idx === 0 ? "#059669" : "#065F46" },
         geometry: { type: "LineString", coordinates: leg.geometry },
       })),
     });
@@ -171,21 +182,22 @@ export function CommuterView({ network, scenario, offlineMode, offlineBasemap }:
       const isEnd = idx === seq.length - 1;
       const isTransfer = sid === selectedOption.transfer_stop_id;
       const el = document.createElement("div");
+      const label = shortStopName(s.name);
       if (isStart || isEnd || isTransfer) {
-        const bg = isStart ? "#0E7490" : isEnd ? "#16A34A" : "#7C3AED";
+        const bg = isStart ? "#059669" : isEnd ? "#047857" : "#065F46";
         const tag = isStart ? "Start" : isEnd ? "End" : "Change";
-        el.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;"><div style="padding:2px 6px;border-radius:999px;background:${bg};color:#fff;font-size:10.5px;font-weight:600;white-space:nowrap;">${tag}: ${s.name.split("/")[0].trim()}</div><div style="width:10px;height:10px;margin-top:2px;border-radius:999px;background:${bg};border:2px solid #fff;"></div></div>`;
+        el.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:pointer;"><div style="padding:3px 8px;border-radius:999px;background:${bg};color:#fff;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(6,78,59,0.28);border:1.5px solid rgba(255,255,255,0.9);">${tag}: ${label}</div><div style="width:12px;height:12px;margin-top:3px;border-radius:999px;background:${bg};border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.25);"></div></div>`;
       } else {
-        el.innerHTML = `<div style="width:8px;height:8px;border-radius:999px;background:#fff;border:2px solid #0E7490;"></div>`;
+        el.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;"><div style="padding:1px 5px;border-radius:5px;background:rgba(255,255,255,0.88);backdrop-filter:blur(6px);color:#0B251B;font-size:9.5px;font-weight:600;white-space:nowrap;border:1px solid rgba(5,150,105,0.28);margin-bottom:2px;">${label}</div><div style="width:8px;height:8px;border-radius:999px;background:#fff;border:2.2px solid #059669;box-shadow:0 1px 3px rgba(0,0,0,0.18);"></div></div>`;
       }
       markersRef.current.push(
-        new maplibregl.Marker({ element: el, anchor: isStart || isEnd || isTransfer ? "bottom" : "center" })
+        new maplibregl.Marker({ element: el, anchor: "bottom" })
           .setLngLat([s.lng, s.lat])
           .addTo(map),
       );
     });
     if (!bounds.isEmpty()) {
-      map.fitBounds(bounds, { padding: { top: 56, bottom: 44, left: 95, right: 85 }, maxZoom: 13.2, duration: 400 });
+      map.fitBounds(bounds, { padding: { top: 72, bottom: 52, left: 115, right: 120 }, maxZoom: 13.4, duration: 420 });
     }
   }, [selectedOption, stopById, mapTick]);
 
@@ -331,7 +343,7 @@ export function CommuterView({ network, scenario, offlineMode, offlineBasemap }:
                         </div>
                       )}
                       <div>
-                        <strong className="text-[#0F172A]">{leg.route_id}</strong> ({leg.board_stop_name} → {leg.alight_stop_name}, {leg.stop_count} stops, {leg.ride_min} min)
+                        <strong className="text-[#0B251B]">{leg.route_id}</strong> ({shortStopName(leg.board_stop_name)} → {shortStopName(leg.alight_stop_name)}, {leg.stop_count} {leg.stop_count === 1 ? "stop" : "stops"}, {leg.ride_min} min)
                       </div>
                     </div>
                   ))}

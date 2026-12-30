@@ -418,7 +418,7 @@ export function TransitMap({
         type: "line",
         source: "corridors",
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#FFFFFF", "line-width": ["+", ["get", "width"], 2.8], "line-opacity": 0.9 },
+        paint: { "line-color": "#FFFFFF", "line-width": ["+", ["get", "width"], 3.4], "line-opacity": 0.94 },
       });
       map.addLayer({
         id: "corridors-line",
@@ -428,11 +428,18 @@ export function TransitMap({
         paint: { "line-color": ["get", "color"], "line-width": ["get", "width"], "line-opacity": ["get", "opacity"] },
       });
       map.addLayer({
+        id: "bypasses-casing",
+        type: "line",
+        source: "bypasses",
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: { "line-color": "#FFFFFF", "line-width": 5.2, "line-opacity": 0.85 },
+      });
+      map.addLayer({
         id: "bypasses-line",
         type: "line",
         source: "bypasses",
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#065F46", "line-width": 2.8, "line-dasharray": [2, 1.5], "line-opacity": 0.92 },
+        paint: { "line-color": "#065F46", "line-width": 3.0, "line-dasharray": [2.2, 1.4], "line-opacity": 0.96 },
       });
       map.addLayer({
         id: "feeder-line",

@@ -48,7 +48,8 @@ def _straight_line(stop_ids: List[str]) -> List[List[float]]:
 
 def fetch_osrm_polyline(stop_ids: List[str], client: httpx.Client) -> Dict[str, Any]:
     coords_str = ";".join(f"{STOP_BY_ID[sid]['lng']},{STOP_BY_ID[sid]['lat']}" for sid in stop_ids)
-    url = f"{OSRM_BASE}/{coords_str}?overview=full&geometries=geojson"
+    # continue_straight=true prevents bizarre U-turns & residential loop detours at intermediate stops
+    url = f"{OSRM_BASE}/{coords_str}?overview=full&geometries=geojson&continue_straight=true"
     try:
         resp = client.get(url, timeout=18.0)
         resp.raise_for_status()

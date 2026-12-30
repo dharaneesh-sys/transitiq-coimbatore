@@ -71,11 +71,11 @@ COVERAGE_RADIUS_KM = 50.0
 
 STOPS: List[StopDef] = [
     # --- Central Coimbatore Core ---
-    {"id": "GPM", "name": "Gandhipuram Central Bus Stand", "lat": 11.0183, "lng": 76.9674, "zone": "Central", "is_essential": True, "equity_tag": "hub"},
+    {"id": "GPM", "name": "Gandhipuram Central Bus Stand", "lat": 11.0183, "lng": 76.9668, "zone": "Central", "is_essential": True, "equity_tag": "hub"},
     {"id": "RLY", "name": "Coimbatore Railway Junction", "lat": 10.9970, "lng": 76.9668, "zone": "Central", "is_essential": True, "equity_tag": "hub"},
     {"id": "TNH", "name": "Town Hall / CMCH Hospital", "lat": 10.9974, "lng": 76.9606, "zone": "Central", "is_essential": True, "equity_tag": "hospital"},
     {"id": "RCC", "name": "Race Course", "lat": 11.0022, "lng": 76.9765, "zone": "Central", "is_essential": False, "equity_tag": None},
-    {"id": "RSP", "name": "R.S. Puram", "lat": 11.0104, "lng": 76.9499, "zone": "West-Central", "is_essential": False, "equity_tag": None},
+    {"id": "RSP", "name": "R.S. Puram", "lat": 11.0085, "lng": 76.9502, "zone": "West-Central", "is_essential": False, "equity_tag": None},
     {"id": "LKM", "name": "Lakshmi Mills", "lat": 11.0147, "lng": 76.9854, "zone": "Central-East", "is_essential": False, "equity_tag": None},
 
     # --- East: Avinashi Rd → Neelambur → Karumathampatti → Avinashi → Tiruppur ---
@@ -123,8 +123,8 @@ STOPS: List[StopDef] = [
     {"id": "KLR", "name": "Kallar / Ooty Foothills", "lat": 11.3320, "lng": 76.8630, "zone": "North-West (40 km)", "is_essential": True, "equity_tag": "equity"},
 
     # --- West: Marudamalai, Thondamuthur, Perur, Alandurai, Siruvani/Karunya ---
-    {"id": "LWR", "name": "Lawley Road", "lat": 11.0158, "lng": 76.9355, "zone": "West", "is_essential": False, "equity_tag": "college"},
-    {"id": "VDV", "name": "Vadavalli", "lat": 11.0265, "lng": 76.9065, "zone": "West", "is_essential": True, "equity_tag": "equity"},
+    {"id": "LWR", "name": "Lawley Road", "lat": 11.0135, "lng": 76.9318, "zone": "West", "is_essential": False, "equity_tag": "college"},
+    {"id": "VDV", "name": "Vadavalli", "lat": 11.0246, "lng": 76.9062, "zone": "West", "is_essential": True, "equity_tag": "equity"},
     {"id": "MRD", "name": "Marudamalai Temple", "lat": 11.0462, "lng": 76.8548, "zone": "West (15 km)", "is_essential": True, "equity_tag": "hub"},
     {"id": "TND", "name": "Thondamuthur", "lat": 10.9905, "lng": 76.8435, "zone": "West (18 km)", "is_essential": False, "equity_tag": "equity"},
     {"id": "SLV", "name": "Selvapuram", "lat": 10.9962, "lng": 76.9428, "zone": "West", "is_essential": False, "equity_tag": "equity"},
