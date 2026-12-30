@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl, { type GeoJSONSource, type Map as MapLibreMap } from "maplibre-gl";
 import { GitBranch, MapPin, Pause, Play, Radio, Wifi, WifiOff } from "lucide-react";
+import { I18N, type LangCode } from "../lib/i18n";
 import type {
   CorridorResult,
   HotspotsPayload,
@@ -19,6 +20,7 @@ interface TransitMapProps {
   onRefreshIntervalChange: (sec: number) => void;
   onSyncToNow: () => void;
   onSelectRoute: (routeId: string) => void;
+  lang: LangCode;
 }
 
 const GANDHIPURAM: [number, number] = [76.9674, 11.0183];
@@ -252,7 +254,9 @@ export function TransitMap({
   onRefreshIntervalChange,
   onSyncToNow,
   onSelectRoute,
+  lang,
 }: TransitMapProps) {
+  const t = I18N[lang];
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -672,7 +676,7 @@ export function TransitMap({
               phaseView === "before" ? "bg-red-600 text-white shadow-sm" : "text-[#3A5F4E] hover:bg-white/60"
             }`}
           >
-            Current problem
+            {t.currentProblem}
           </button>
           <button
             onClick={() => setPhaseView("after")}
@@ -680,7 +684,7 @@ export function TransitMap({
               phaseView === "after" ? "bg-emerald-600 text-white shadow-sm" : "text-[#3A5F4E] hover:bg-white/60"
             }`}
           >
-            After AI fix
+            {t.afterAiFix}
           </button>
         </div>
 
@@ -693,7 +697,7 @@ export function TransitMap({
           }`}
         >
           <GitBranch className="h-3.5 w-3.5" />
-          Fast bypass roads
+          {t.fastBypasses}
         </button>
 
         <button
@@ -705,11 +709,11 @@ export function TransitMap({
           }`}
         >
           <MapPin className="h-3.5 w-3.5" />
-          Areas missing buses
+          {t.areasMissingBuses}
         </button>
 
         <span className="glass-panel hidden rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-emerald-900 sm:inline-flex">
-          50 km radius from Gandhipuram
+          {t.radius50}
         </span>
       </div>
 
@@ -720,11 +724,11 @@ export function TransitMap({
           className="flex items-center gap-1 rounded-lg bg-emerald-600/15 px-2 py-1 font-semibold text-emerald-900 hover:bg-emerald-600/25"
         >
           {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-          {isPlaying ? "Pause buses" : "Play buses"}
+          {isPlaying ? t.pauseBuses : t.playBuses}
         </button>
 
         <div className="flex items-center gap-1">
-          <span className="text-[#3A5F4E]">Bus speed:</span>
+          <span className="text-[#3A5F4E]">{t.busSpeed}</span>
           {[
             { v: 1, label: "1× Real" },
             { v: 5, label: "5×" },
@@ -748,16 +752,16 @@ export function TransitMap({
 
         <div className="flex items-center gap-1.5">
           <Radio className={`h-3 w-3 ${refreshIntervalSec > 0 ? "text-emerald-600" : "text-emerald-900/40"}`} />
-          <span className="text-[#3A5F4E]">Refresh:</span>
+          <span className="text-[#3A5F4E]">{t.refresh}</span>
           <select
             value={refreshIntervalSec}
             onChange={(e) => onRefreshIntervalChange(Number(e.target.value))}
             className="rounded-md border border-emerald-600/25 bg-white/75 px-1.5 py-0.5 text-[11px] font-semibold text-[#0B251B] outline-none"
           >
-            <option value={0}>On change</option>
-            <option value={10}>Every 10s</option>
-            <option value={30}>Every 30s</option>
-            <option value={60}>Every 60s</option>
+            <option value={0}>{t.onChange}</option>
+            <option value={10}>10s</option>
+            <option value={30}>30s</option>
+            <option value={60}>60s</option>
           </select>
         </div>
 
@@ -765,7 +769,7 @@ export function TransitMap({
           onClick={onSyncToNow}
           className="rounded-md border border-emerald-600/30 bg-white/65 px-2 py-0.5 font-semibold text-emerald-900 hover:bg-emerald-500/15"
         >
-          Sync to now
+          {t.syncToNow}
         </button>
       </div>
 
@@ -773,15 +777,15 @@ export function TransitMap({
       <div className="glass-panel pointer-events-auto absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-xl px-3 py-1.5 text-[11px] font-medium text-[#3A5F4E]">
         <span className="flex items-center gap-1.5 text-[#0B251B]">
           {offlineMode ? <WifiOff className="h-3.5 w-3.5 text-emerald-700" /> : <Wifi className="h-3.5 w-3.5 text-emerald-600" />}
-          {offlineMode ? "Saved offline map" : "Live OpenStreetMap"}
+          {offlineMode ? t.savedOffline : t.liveOsm}
         </span>
         <span className="h-3.5 w-px bg-emerald-700/25" />
         {[
-          { label: "Smooth", color: "#059669" },
-          { label: "Spare", color: "#34D399" },
-          { label: "Busy", color: "#D97706" },
-          { label: "Overcrowded", color: "#DC2626" },
-          { label: "50 km ring", color: "#047857" },
+          { label: t.smooth, color: "#059669" },
+          { label: t.spare, color: "#34D399" },
+          { label: t.busy, color: "#D97706" },
+          { label: t.overcrowded, color: "#DC2626" },
+          { label: t.ring50, color: "#047857" },
         ].map((item) => (
           <span key={item.label} className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />

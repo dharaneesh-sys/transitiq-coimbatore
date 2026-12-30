@@ -14,6 +14,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { I18N, type LangCode } from "../lib/i18n";
 import type { ForecastPoint, HotspotsPayload, MlMetricsPayload, SimulationResult } from "../types/api";
 
 interface ModelLabViewProps {
@@ -24,6 +25,7 @@ interface ModelLabViewProps {
   onForecastRouteChange: (routeId: string) => void;
   hotspots: HotspotsPayload | null;
   onRetrain: () => Promise<void>;
+  lang: LangCode;
 }
 
 export function ModelLabView({
@@ -34,7 +36,9 @@ export function ModelLabView({
   onForecastRouteChange,
   hotspots,
   onRetrain,
+  lang,
 }: ModelLabViewProps) {
+  const t = I18N[lang];
   const [retraining, setRetraining] = useState(false);
   const [retrainMsg, setRetrainMsg] = useState<string | null>(null);
   const [retrainError, setRetrainError] = useState<string | null>(null);
@@ -72,8 +76,8 @@ export function ModelLabView({
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-xl font-bold text-[#0F172A]">
-              How the AI predicts crowds (ML proof)
+            <h1 className="font-display text-xl font-bold text-[#0B251B]">
+              {t.labTitle}
             </h1>
             <p className="mt-0.5 text-sm text-[#475569]">
               {metrics
@@ -87,7 +91,7 @@ export function ModelLabView({
             className="flex items-center gap-2 rounded-lg border border-[#0E7490] bg-white px-3.5 py-2 text-xs font-semibold text-[#0E7490] shadow-xs transition-colors hover:bg-[#ECFEFF] disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${retraining ? "animate-spin" : ""}`} />
-            {retraining ? "Retraining AI models…" : "Retrain models live"}
+            {retraining ? t.retraining : t.retrainLive}
           </button>
         </div>
 
@@ -104,8 +108,8 @@ export function ModelLabView({
         {/* Benchmark table */}
         {metrics && (
           <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
-            <h2 className="font-display text-sm font-bold text-[#0F172A]">
-              Accuracy test on unseen days (XGBoost + LightGBM vs baseline)
+            <h2 className="font-display text-sm font-bold text-[#0B251B]">
+              {t.accuracyTitle}
             </h2>
             <p className="mb-3 text-xs text-[#64748B]">
               Higher R² (closer to 1.0) and lower error (MAE / RMSE in passengers) mean better fit to the holdout window.
@@ -149,8 +153,8 @@ export function ModelLabView({
           <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-7">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-sm font-bold text-[#0F172A]">
-                  Expected crowd across 24 hours (with 90% range)
+                <h2 className="font-display text-sm font-bold text-[#0B251B]">
+                  {t.curveTitle}
                 </h2>
                 <p className="text-xs text-[#64748B]">
                   Shaded range covers ~{metrics?.interval.empirical_coverage_pct ?? 90}% of holdout days.
@@ -201,8 +205,8 @@ export function ModelLabView({
           </div>
 
           <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-5">
-            <h2 className="font-display text-sm font-bold text-[#0F172A]">
-              Why AI predicted this ({selectedCorridor?.short_name ?? ""})
+            <h2 className="font-display text-sm font-bold text-[#0B251B]">
+              {t.whyAiTitle} ({selectedCorridor?.short_name ?? ""})
             </h2>
             <p className="mb-3 text-xs text-[#64748B]">
               Exact combined XGBoost + LightGBM explanation (TreeSHAP).
@@ -238,8 +242,8 @@ export function ModelLabView({
         <div className="grid gap-4 lg:grid-cols-12">
           {metrics && (
             <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-5">
-              <h2 className="font-display mb-3 text-sm font-bold text-[#0F172A]">
-                What affects bus crowds most
+              <h2 className="font-display mb-3 text-sm font-bold text-[#0B251B]">
+                {t.factorsTitle}
               </h2>
               <div className="space-y-2.5">
                 {metrics.feature_importance.slice(0, 7).map((f) => (
@@ -261,9 +265,9 @@ export function ModelLabView({
             <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-7">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display flex items-center gap-1.5 text-sm font-bold text-[#0F172A]">
-                    <MapPin className="h-4 w-4 text-[#E11D48]" />
-                    Areas missing nearby buses (DBSCAN, km distance)
+                  <h2 className="font-display flex items-center gap-1.5 text-sm font-bold text-[#0B251B]">
+                    <MapPin className="h-4 w-4 text-emerald-700" />
+                    {t.hotspotsTitle}
                   </h2>
                   <p className="text-xs text-[#64748B]">
                     Synthetic pings ({hotspots.total_pings}) grouped using real great-circle distance (ε = {hotspots.eps_km} km).

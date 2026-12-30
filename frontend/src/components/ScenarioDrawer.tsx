@@ -64,7 +64,7 @@ export function ScenarioDrawer({
       <div className="flex items-center justify-between border-b border-emerald-600/15 px-4 py-3">
         <div>
           <h2 className="font-display text-sm font-bold text-[#0B251B]">{t.trySituation}</h2>
-          <p className="text-[11px] text-[#3A5F4E]">50 km radius · 19 routes · 61 stops</p>
+          <p className="text-[11px] text-[#3A5F4E]">{t.radiusMeta}</p>
         </div>
         <button
           onClick={onReset}
@@ -83,23 +83,23 @@ export function ScenarioDrawer({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
                 <Radio className="h-3.5 w-3.5 text-emerald-600" />
-                Live Coimbatore feeds
+                {t.liveFeeds}
               </div>
               <button
                 onClick={onApplyLive}
                 className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700"
               >
-                Use live now
+                {t.useLiveNow}
               </button>
             </div>
             <div className="mt-1.5 text-[11px] text-[#0B251B]">
-              <strong>Weather (Open-Meteo):</strong>{" "}
+              <strong>{t.weatherLabel}</strong>{" "}
               {liveConditions.weather.live
-                ? `${liveConditions.weather.temp_c}°C · ${liveConditions.weather.condition} · ${liveConditions.weather.rain_mm} mm rain`
+                ? `${liveConditions.weather.temp_c}°C · ${liveConditions.weather.condition} · ${liveConditions.weather.rain_mm} mm`
                 : liveConditions.weather.condition}
             </div>
             <div className="mt-1 text-[11px] text-[#3A5F4E]">
-              <strong>Traffic (TomTom):</strong>{" "}
+              <strong>{t.trafficLabel}</strong>{" "}
               {liveConditions.traffic.live ? (
                 <span className="font-semibold text-emerald-800">
                   Live · {liveConditions.traffic.avg_speed_kmph} km/h avg ({liveConditions.traffic.congestion_pct}% slow)
@@ -117,7 +117,13 @@ export function ScenarioDrawer({
         <div className="space-y-2">
           {presets.map((p) => {
             const isCurrent = activePresetId === p.id;
-            const friendly = FRIENDLY_PRESET_NAME[p.id] ?? { title: p.short_label, sub: p.description };
+            const presetMap: Record<string, { title: string; sub: string }> = {
+              morning_peak: { title: t.presetMorning, sub: t.presetMorningSub },
+              sathy_monsoon: { title: t.presetMonsoon, sub: t.presetMonsoonSub },
+              avinashi_tidel: { title: t.presetAvinashi, sub: t.presetAvinashiSub },
+              ukkadam_hospital: { title: t.presetUkkadam, sub: t.presetUkkadamSub },
+            };
+            const friendly = presetMap[p.id] ?? FRIENDLY_PRESET_NAME[p.id] ?? { title: p.short_label, sub: p.description };
             return (
               <button
                 key={p.id}
@@ -224,7 +230,7 @@ export function ScenarioDrawer({
             onClick={() => setShowAdvanced((v) => !v)}
             className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-[#3A5F4E] hover:text-emerald-900"
           >
-            <span>More controls (time, jams & fairness)</span>
+            <span>{t.moreControls}</span>
             {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
 
@@ -232,7 +238,7 @@ export function ScenarioDrawer({
             <div className="space-y-3 border-t border-emerald-600/15 px-3.5 py-3">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#0B251B]">Time of day</span>
+                  <span className="font-medium text-[#0B251B]">{t.timeOfDay}</span>
                   <span className="font-mono-num font-semibold text-emerald-700">
                     {String(scenario.hour).padStart(2, "0")}:00 · {DAY_LABELS[scenario.day_of_week]}
                   </span>
@@ -265,7 +271,7 @@ export function ScenarioDrawer({
               <div className="space-y-1.5 border-t border-emerald-600/15 pt-3">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-[#0B251B]">
                   <Zap className="h-3.5 w-3.5 text-emerald-600" />
-                  Traffic jam location
+                  {t.jamLocation}
                 </label>
                 <select
                   value={scenario.incident}
@@ -282,7 +288,7 @@ export function ScenarioDrawer({
 
               <div className="space-y-2 border-t border-emerald-600/15 pt-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#0B251B]">Protect essential routes</span>
+                  <span className="text-xs font-medium text-[#0B251B]">{t.protectEssential}</span>
                   <button
                     onClick={() => onChange({ equity_guard: !scenario.equity_guard })}
                     className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
@@ -292,7 +298,7 @@ export function ScenarioDrawer({
                     }`}
                   >
                     {scenario.equity_guard ? <Shield className="h-3 w-3" /> : <ShieldOff className="h-3 w-3" />}
-                    {scenario.equity_guard ? "On" : "Off"}
+                    {scenario.equity_guard ? t.onLabel : t.offLabel}
                   </button>
                 </div>
                 <p className="text-[11px] text-[#3A5F4E]">

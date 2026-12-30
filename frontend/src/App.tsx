@@ -271,7 +271,7 @@ export default function App() {
                 {error}
               </div>
             )}
-            {result && <StoryBanner result={result} />}
+            {result && <StoryBanner result={result} lang={lang} />}
             <div className="min-h-0 flex-1">
               <TransitMap
                 network={network}
@@ -287,9 +287,10 @@ export default function App() {
                   setSelectedRouteId(rid);
                   setForecastRouteId(rid);
                 }}
+                lang={lang}
               />
             </div>
-            {result && <KpiStrip result={result} />}
+            {result && <KpiStrip result={result} lang={lang} />}
           </div>
           <ScenarioDrawer
             scenario={scenario}
@@ -311,9 +312,9 @@ export default function App() {
 
       {activeTab === "optimizer" &&
         (result ? (
-          <FleetOptimizerView result={result} />
+          <FleetOptimizerView result={result} lang={lang} />
         ) : (
-          <div className="flex h-full items-center justify-center p-6 text-sm text-[#64748B]">
+          <div className="flex h-full items-center justify-center p-6 text-sm text-[#3A5F4E]">
             {error ?? "Preparing bus plan…"}
           </div>
         ))}
@@ -327,6 +328,7 @@ export default function App() {
           onForecastRouteChange={setForecastRouteId}
           hotspots={hotspots}
           onRetrain={handleRetrain}
+          lang={lang}
         />
       )}
 

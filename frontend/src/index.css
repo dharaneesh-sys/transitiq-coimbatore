@@ -11,8 +11,8 @@
   --color-brand-dark: #047857;
   --color-good: #059669;
   --color-bad: #DC2626;
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Inter", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
@@ -25,7 +25,7 @@
     padding: 0;
     background-color: #E6F4EC;
     color: #0B251B;
-    font-family: "Inter", system-ui, sans-serif;
+    font-family: "Inter", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
     position: relative;
   }
 }
