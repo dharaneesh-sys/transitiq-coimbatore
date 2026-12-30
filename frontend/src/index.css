@@ -2,18 +2,19 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 @theme {
-  --color-obsidian: #0A0E14;
-  --color-surface: #111722;
-  --color-surface-elevated: #172030;
-  --color-line: #1F2937;
-  --color-transit: #14B8D4;
-  --color-healthy: #22C55E;
-  --color-caution: #F59E0B;
-  --color-overload: #EF4444;
-  --color-bypass: #A78BFA;
+  --color-canvas: #F5F7FA;
+  --color-surface: #FFFFFF;
+  --color-line: #E2E8F0;
+  --color-ink: #0F172A;
+  --color-muted: #475569;
+  --color-brand: #0E7490;
+  --color-good: #16A34A;
+  --color-warn: #D97706;
+  --color-bad: #DC2626;
+  --color-bypass: #7C3AED;
   --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 @layer base {
@@ -23,8 +24,8 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #0A0E14;
-    color: #E8EEF5;
+    background-color: #F5F7FA;
+    color: #0F172A;
     font-family: "Inter", system-ui, sans-serif;
   }
 }
@@ -38,97 +39,70 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom precision range slider */
-input[type="range"].telemetry-slider {
+/* Friendly, visible range sliders */
+input[type="range"].clean-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
-  background: #1F2937;
+  background: #CBD5E1;
   outline: none;
+  cursor: pointer;
 }
 
-input[type="range"].telemetry-slider::-webkit-slider-thumb {
+input[type="range"].clean-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: #14B8D4;
-  border: 2px solid #0A0E14;
-  cursor: pointer;
-  box-shadow: 0 0 0 2px rgba(20, 184, 212, 0.35);
-}
-
-input[type="range"].telemetry-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #14B8D4;
-  border: 2px solid #0A0E14;
+  background: #0E7490;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
   cursor: pointer;
 }
 
-/* Clean dark MapLibre popups */
+input[type="range"].clean-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #0E7490;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+
+/* Clean light MapLibre popups & controls */
 .maplibregl-popup-content {
-  background: #111722 !important;
-  color: #E8EEF5 !important;
-  border: 1px solid #2A3649 !important;
-  border-radius: 8px !important;
-  padding: 10px 12px !important;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5) !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1px solid #CBD5E1 !important;
+  border-radius: 10px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14) !important;
   font-family: "Inter", system-ui, sans-serif !important;
 }
 
 .maplibregl-popup-tip {
-  border-top-color: #111722 !important;
-  border-bottom-color: #111722 !important;
-}
-
-.maplibregl-ctrl-attrib {
-  background: rgba(10, 14, 20, 0.72) !important;
-  color: #64748B !important;
-  font-size: 10px !important;
-}
-
-.maplibregl-ctrl-attrib a {
-  color: #94A3B8 !important;
+  border-top-color: #FFFFFF !important;
+  border-bottom-color: #FFFFFF !important;
 }
 
 .maplibregl-ctrl-group {
-  background: #111722 !important;
-  border: 1px solid #2A3649 !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
-  border-radius: 6px !important;
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1) !important;
+  border-radius: 8px !important;
   overflow: hidden;
 }
 
 .maplibregl-ctrl-group button {
-  background: #111722 !important;
-  color: #E8EEF5 !important;
-  filter: invert(0.92) hue-rotate(180deg);
+  background: #FFFFFF !important;
 }
 
-.maplibregl-ctrl-group button + button {
-  border-top: 1px solid #CBD5E1 !important;
-}
-
-.maplibregl-ctrl-icon {
-  filter: none !important;
-}
-
-/* Slim dark scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #0A0E14;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #243044;
-  border-radius: 999px;
+.maplibregl-ctrl-attrib {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #475569 !important;
+  font-size: 10px !important;
 }

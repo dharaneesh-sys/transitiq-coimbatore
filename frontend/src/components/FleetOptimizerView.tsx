@@ -20,143 +20,147 @@ export function FleetOptimizerView({ result }: FleetOptimizerViewProps) {
   const { solver, corridors, bus_transfers, bunching_controls, route_recommendations, carbon_roi } = result;
 
   const chartData = corridors.map((c) => ({
-    name: c.route_id,
-    Before: c.load_factor_before,
-    After: c.load_factor_after,
+    name: c.short_name,
+    "Before AI": c.load_factor_before,
+    "After AI": c.load_factor_after,
   }));
 
   return (
-    <div className="h-full overflow-y-auto p-4 lg:p-6">
-      <div className="mx-auto max-w-7xl space-y-5">
-        {/* Top mathematical proof strip */}
-        <div className="grid gap-3 md:grid-cols-4">
-          <div className="rounded-lg border border-[#14B8D4]/30 bg-[#111722] p-4 md:col-span-2">
+    <div className="h-full overflow-y-auto bg-[#F5F7FA] p-4 lg:p-6">
+      <div className="mx-auto max-w-6xl space-y-5">
+        {/* Page intro */}
+        <div>
+          <h1 className="font-display text-xl font-bold text-[#0F172A]">
+            Bus redistribution plan (MILP optimizer)
+          </h1>
+          <p className="mt-0.5 text-sm text-[#475569]">
+            Shows which spare buses are moved to crowded roads, how we prevent buses from clumping together, and faster bypass roads — without buying a single new bus.
+          </p>
+        </div>
+
+        {/* Summary cards */}
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between">
-              <div className="font-display text-sm font-semibold text-white">
-                {solver.engine} — global optimality proof
-              </div>
-              <span className="font-mono-num rounded bg-[#22C55E]/15 px-2 py-0.5 text-[10px] font-semibold text-[#4ADE80]">
+              <div className="text-xs font-semibold text-[#64748B]">Math optimizer vs simple rule</div>
+              <span className="font-mono-num rounded-md bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-semibold text-[#15803D]">
                 {solver.status} · {solver.solve_time_ms} ms
               </span>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
+            <div className="mt-3 flex items-baseline gap-4">
               <div>
-                <div className="text-[#8C9BAE]">MILP overload</div>
-                <div className="font-mono-num mt-0.5 text-lg font-semibold text-[#4ADE80]">
-                  {solver.milp_total_overload} pax
+                <div className="text-[11px] text-[#64748B]">AI plan (MILP)</div>
+                <div className="font-mono-num text-2xl font-bold text-[#16A34A]">
+                  {solver.milp_total_overload}
                 </div>
+                <div className="text-[10px] text-[#475569]">riders still over capacity</div>
               </div>
+              <div className="h-10 w-px bg-[#E2E8F0]" />
               <div>
-                <div className="text-[#8C9BAE]">Greedy baseline</div>
-                <div className="font-mono-num mt-0.5 text-lg font-semibold text-[#F59E0B]">
-                  {solver.greedy_total_overload} pax
+                <div className="text-[11px] text-[#64748B]">Simple greedy rule</div>
+                <div className="font-mono-num text-2xl font-bold text-[#D97706]">
+                  {solver.greedy_total_overload}
                 </div>
-              </div>
-              <div>
-                <div className="text-[#8C9BAE]">Fleet conserved</div>
-                <div className="font-mono-num mt-0.5 text-lg font-semibold text-white">
-                  {solver.total_fleet_after} / {solver.total_fleet_before} buses
-                </div>
+                <div className="text-[10px] text-[#475569]">riders still over capacity</div>
               </div>
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#1F2937] bg-[#111722] p-4">
-            <div className="flex items-center gap-1.5 text-xs text-[#8C9BAE]">
-              <Leaf className="h-3.5 w-3.5 text-[#2DD4BF]" />
-              Daily carbon impact
+          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#64748B]">
+              <Leaf className="h-4 w-4 text-[#16A34A]" />
+              Cleaner air today
             </div>
-            <div className="font-mono-num mt-1 text-xl font-semibold text-[#2DD4BF]">
+            <div className="font-mono-num mt-2 text-2xl font-bold text-[#15803D]">
               {carbon_roi.co2_saved_kg_day} kg CO₂
             </div>
-            <div className="font-mono-num mt-0.5 text-[11px] text-[#64748B]">
-              {carbon_roi.fuel_saved_liters_day} L diesel saved / day
+            <div className="mt-1 text-xs text-[#475569]">
+              Saves about {carbon_roi.fuel_saved_liters_day} L of diesel fuel per day
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#1F2937] bg-[#111722] p-4">
-            <div className="flex items-center gap-1.5 text-xs text-[#8C9BAE]">
-              <Timer className="h-3.5 w-3.5 text-[#14B8D4]" />
-              Municipal ROI ledger
+          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#64748B]">
+              <Timer className="h-4 w-4 text-[#0E7490]" />
+              Estimated yearly savings
             </div>
-            <div className="font-mono-num mt-1 text-xl font-semibold text-white">
-              ₹{carbon_roi.annual_savings_inr_lakhs} L/yr
+            <div className="font-mono-num mt-2 text-2xl font-bold text-[#0F172A]">
+              ₹{carbon_roi.annual_savings_inr_lakhs} Lakhs/yr
             </div>
-            <div className="font-mono-num mt-0.5 text-[11px] text-[#64748B]">
-              {carbon_roi.passenger_hours_saved_day} pax-hrs saved / day
+            <div className="mt-1 text-xs text-[#475569]">
+              {carbon_roi.passenger_hours_saved_day} passenger-hours saved every day
             </div>
           </div>
         </div>
 
-        {/* Chart + Bus Transfer Plan */}
+        {/* Before / After Chart + Bus Transfers */}
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className="rounded-lg border border-[#1F2937] bg-[#111722] p-4 lg:col-span-7">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <h3 className="font-display text-sm font-semibold text-white">
-                  Corridor load factor before and after MILP
-                </h3>
-                <p className="text-[11px] text-[#8C9BAE]">Target operating band is ≤ 85% load; 100% triggers overload.</p>
-              </div>
-            </div>
+          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-7">
+            <h2 className="font-display text-sm font-bold text-[#0F172A]">
+              How full each bus road is (load factor %)
+            </h2>
+            <p className="mb-3 text-xs text-[#64748B]">
+              Below 85% is comfortable. Above 100% means passengers are left behind at stops.
+            </p>
             <div className="h-[270px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} barGap={6}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1F2937" vertical={false} />
-                  <XAxis dataKey="name" stroke="#8C9BAE" tick={{ fontSize: 11 }} />
-                  <YAxis stroke="#8C9BAE" tick={{ fontSize: 11 }} unit="%" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="name" stroke="#475569" tick={{ fontSize: 10 }} interval={0} angle={-12} textAnchor="end" height={45} />
+                  <YAxis stroke="#475569" tick={{ fontSize: 11 }} unit="%" />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#0D131D",
-                      border: "1px solid #2A3649",
+                      backgroundColor: "#FFFFFF",
+                      border: "1px solid #CBD5E1",
                       borderRadius: "8px",
                       fontSize: "12px",
+                      color: "#0F172A",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <ReferenceLine y={100} stroke="#EF4444" strokeDasharray="4 4" label={{ value: "100% cap", fill: "#FCA5A5", fontSize: 10 }} />
-                  <ReferenceLine y={85} stroke="#22C55E" strokeDasharray="4 4" label={{ value: "85% target", fill: "#86EFAC", fontSize: 10 }} />
-                  <Bar dataKey="Before" fill="#EF4444" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="After" fill="#14B8D4" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <ReferenceLine y={100} stroke="#DC2626" strokeDasharray="4 4" label={{ value: "100% Full", position: "insideTopRight", fill: "#DC2626", fontSize: 10 }} />
+                  <ReferenceLine y={85} stroke="#16A34A" strokeDasharray="4 4" label={{ value: "85% Target", position: "insideBottomRight", fill: "#15803D", fontSize: 10 }} />
+                  <Bar dataKey="Before AI" fill="#DC2626" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="After AI" fill="#0E7490" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#1F2937] bg-[#111722] p-4 lg:col-span-5">
-            <h3 className="font-display text-sm font-semibold text-white">
-              Recommended bus transfers
-            </h3>
-            <p className="mb-3 text-[11px] text-[#8C9BAE]">
-              Zero new buses purchased; redistributed strictly within equity bounds.
+          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-5">
+            <h2 className="font-display text-sm font-bold text-[#0F172A]">
+              Exact buses to move ({solver.total_fleet_after} total conserved)
+            </h2>
+            <p className="mb-3 text-xs text-[#64748B]">
+              Taken only from routes that still keep their minimum required buses.
             </p>
             {bus_transfers.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-md border border-[#1F2937] bg-[#0A0E14] p-4 text-xs text-[#8C9BAE]">
-                <CheckCircle2 className="h-4 w-4 text-[#4ADE80]" />
-                Current fleet allocation is already optimal for this scenario.
+              <div className="flex items-center gap-2 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] p-4 text-xs text-[#15803D]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                No bus moves needed — every route already has enough buses.
               </div>
             ) : (
               <div className="space-y-2.5">
                 {bus_transfers.map((tr, idx) => (
                   <div
                     key={`${tr.from_route_id}-${tr.to_route_id}-${idx}`}
-                    className="rounded-md border border-[#1F2937] bg-[#0A0E14] p-3"
+                    className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                        <span className="font-mono-num text-[#38BDF8]">{tr.from_route_id}</span>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#0F172A]">
+                        <span>{tr.from_route_name}</span>
                         <ArrowRight className="h-3.5 w-3.5 text-[#64748B]" />
-                        <span className="font-mono-num text-[#14B8D4]">{tr.to_route_id}</span>
+                        <span className="text-[#0E7490]">{tr.to_route_name}</span>
                       </div>
-                      <span className="font-mono-num rounded bg-[#14B8D4]/15 px-2 py-0.5 text-[11px] font-semibold text-[#67E8F9]">
+                      <span className="font-mono-num shrink-0 rounded-md bg-[#ECFEFF] px-2 py-0.5 text-[11px] font-bold text-[#0E7490] ring-1 ring-[#0E7490]/20">
                         +{tr.buses} {tr.buses === 1 ? "bus" : "buses"}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-[#94A3B8]">{tr.reason}</p>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-[#475569]">{tr.reason}</p>
                     {tr.equity_protected && (
-                      <div className="mt-2 flex items-center gap-1 text-[10px] text-[#4ADE80]">
-                        <ShieldCheck className="h-3 w-3" />
-                        Donor minimum-service floor preserved
+                      <div className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-[#15803D]">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Minimum service protected (equity guard)
                       </div>
                     )}
                   </div>
@@ -166,54 +170,46 @@ export function FleetOptimizerView({ result }: FleetOptimizerViewProps) {
           </div>
         </div>
 
-        {/* Bus-Bunching Predictor & Control-Point Holding Table */}
-        <div className="rounded-lg border border-[#1F2937] bg-[#111722] p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display flex items-center gap-2 text-sm font-semibold text-white">
-                <Clock className="h-4 w-4 text-[#A78BFA]" />
-                AI bus-bunching predictor and holding control
-              </h3>
-              <p className="text-[11px] text-[#8C9BAE]">
-                Predicts headway variance under Coimbatore traffic volatility and assigns control-point hold seconds to prevent bus platooning.
-              </p>
-            </div>
-          </div>
+        {/* Anti-bunching table */}
+        <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
+          <h2 className="font-display flex items-center gap-2 text-sm font-bold text-[#0F172A]">
+            <Clock className="h-4 w-4 text-[#7C3AED]" />
+            Stop buses from clumping together (anti-bunching control)
+          </h2>
+          <p className="mb-3 text-xs text-[#64748B]">
+            In heavy traffic, two buses arrive together and riders wait twice as long. Holding a bus briefly at key stops spaces them evenly again.
+          </p>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#1F2937] text-[11px] text-[#8C9BAE]">
-                  <th className="py-2 pr-3 font-medium">Corridor</th>
-                  <th className="py-2 pr-3 font-medium">Timing hub</th>
-                  <th className="py-2 pr-3 font-medium">Bunching risk</th>
-                  <th className="py-2 pr-3 font-medium">Headway CV</th>
-                  <th className="py-2 pr-3 font-medium">Hold instruction</th>
-                  <th className="py-2 font-medium text-right">Wait saved</th>
+                <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B]">
+                  <th className="py-2 pr-3">Bus road</th>
+                  <th className="py-2 pr-3">Stop to hold briefly</th>
+                  <th className="py-2 pr-3">Clumping risk (before → after)</th>
+                  <th className="py-2 pr-3">Driver instruction</th>
+                  <th className="py-2 text-right">Wait saved</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1F2937]/70">
+              <tbody className="divide-y divide-[#F1F5F9]">
                 {bunching_controls.map((bc) => (
-                  <tr key={bc.route_id} className="hover:bg-[#172030]/40">
-                    <td className="py-2.5 pr-3 font-medium text-white">
-                      <span className="font-mono-num mr-1.5 text-[#14B8D4]">{bc.route_id}</span>
-                      <span className="text-[#94A3B8]">{bc.route_name}</span>
+                  <tr key={bc.route_id} className="hover:bg-[#F8FAFC]">
+                    <td className="py-2.5 pr-3 font-semibold text-[#0F172A]">
+                      {bc.route_name}{" "}
+                      <span className="font-mono-num text-[11px] font-normal text-[#64748B]">({bc.route_id})</span>
                     </td>
-                    <td className="py-2.5 pr-3 text-[#CBD5E1]">{bc.timing_hub_name}</td>
+                    <td className="py-2.5 pr-3 text-[#334155]">{bc.timing_hub_name}</td>
                     <td className="font-mono-num py-2.5 pr-3">
-                      <span className="text-[#FCA5A5]">{bc.bunching_risk_before_pct}%</span>
-                      <span className="mx-1.5 text-[#64748B]">→</span>
-                      <span className="text-[#4ADE80]">{bc.bunching_risk_after_pct}%</span>
-                    </td>
-                    <td className="font-mono-num py-2.5 pr-3 text-[#94A3B8]">
-                      {bc.headway_cv_before} → {bc.headway_cv_after}
+                      <span className="text-[#DC2626]">{bc.bunching_risk_before_pct}%</span>
+                      <span className="mx-1.5 text-[#94A3B8]">→</span>
+                      <span className="font-semibold text-[#16A34A]">{bc.bunching_risk_after_pct}%</span>
                     </td>
                     <td className="py-2.5 pr-3">
-                      <span className="font-mono-num rounded bg-[#A78BFA]/15 px-2 py-0.5 text-[11px] font-medium text-[#DDD6FE]">
-                        Hold {bc.recommended_hold_sec}s
+                      <span className="font-mono-num rounded-md bg-[#F5F3FF] px-2 py-0.5 text-[11px] font-semibold text-[#6D28D9]">
+                        Pause {bc.recommended_hold_sec} sec
                       </span>
                     </td>
-                    <td className="font-mono-num py-2.5 text-right font-medium text-[#4ADE80]">
-                      -{bc.wait_time_saved_min} min
+                    <td className="font-mono-num py-2.5 text-right font-semibold text-[#15803D]">
+                      {bc.wait_time_saved_min > 0 ? `-${bc.wait_time_saved_min} min` : "0 min"}
                     </td>
                   </tr>
                 ))}
@@ -222,45 +218,43 @@ export function FleetOptimizerView({ result }: FleetOptimizerViewProps) {
           </div>
         </div>
 
-        {/* NetworkX Traffic-Aware Bypass Comparison */}
-        <div className="rounded-lg border border-[#1F2937] bg-[#111722] p-4">
-          <div className="mb-3">
-            <h3 className="font-display flex items-center gap-2 text-sm font-semibold text-white">
-              <Route className="h-4 w-4 text-[#14B8D4]" />
-              NetworkX traffic-aware bypass routing
-            </h3>
-            <p className="text-[11px] text-[#8C9BAE]">
-              Evaluates elevated flyovers and arterial bypasses while enforcing 100% essential-stop coverage.
-            </p>
-          </div>
+        {/* Faster bypass roads */}
+        <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
+          <h2 className="font-display flex items-center gap-2 text-sm font-bold text-[#0F172A]">
+            <Route className="h-4 w-4 text-[#0E7490]" />
+            Faster bypass roads (NetworkX routing)
+          </h2>
+          <p className="mb-3 text-xs text-[#64748B]">
+            Checks flyovers and side arterials to skip traffic jams while still stopping at every essential hub (hospitals, colleges, IT parks).
+          </p>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {route_recommendations.map((rec) => (
               <div
                 key={rec.route_id}
-                className={`rounded-md border p-3 ${
+                className={`rounded-lg border p-3.5 ${
                   rec.recommend_bypass
-                    ? "border-[#A78BFA]/50 bg-[#A78BFA]/5"
-                    : "border-[#1F2937] bg-[#0A0E14]"
+                    ? "border-[#7C3AED]/40 bg-[#F5F3FF]"
+                    : "border-[#E2E8F0] bg-[#F8FAFC]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-num text-xs font-semibold text-white">{rec.route_id}</span>
+                  <span className="text-xs font-bold text-[#0F172A]">{rec.route_name}</span>
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
                       rec.recommend_bypass
-                        ? "bg-[#A78BFA]/20 text-[#DDD6FE]"
-                        : "bg-[#172030] text-[#8C9BAE]"
+                        ? "bg-[#7C3AED] text-white"
+                        : "bg-[#E2E8F0] text-[#475569]"
                     }`}
                   >
-                    {rec.recommend_bypass ? `Save ${rec.time_saved_min} min` : "Keep primary"}
+                    {rec.recommend_bypass ? `Save ${rec.time_saved_min} min` : "Keep normal road"}
                   </span>
                 </div>
-                <div className="mt-1 text-xs font-medium text-[#E2E8F0]">{rec.bypass_name}</div>
-                <div className="font-mono-num mt-2 flex gap-4 text-[11px] text-[#94A3B8]">
-                  <span>Primary: {rec.primary_time_min}m</span>
-                  <span>Bypass: {rec.bypass_time_min}m</span>
+                <div className="mt-1 text-xs font-medium text-[#334155]">{rec.bypass_name}</div>
+                <div className="font-mono-num mt-2 flex gap-4 text-[11px] text-[#475569]">
+                  <span>Normal: {rec.primary_time_min} min</span>
+                  <span>Bypass: {rec.bypass_time_min} min</span>
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-[#8C9BAE]">{rec.reason}</p>
+                <p className="mt-2 text-[11px] leading-relaxed text-[#64748B]">{rec.reason}</p>
               </div>
             ))}
           </div>

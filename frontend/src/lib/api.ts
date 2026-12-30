@@ -24,11 +24,15 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   getNetwork: () => fetchJson<NetworkPayload>("/network"),
   getOfflineBasemap: () => fetchJson<GeoJSON.FeatureCollection>("/map/offline-basemap"),
-  simulate: async (input: ScenarioInput): Promise<{ data: SimulationResult; latencyMs: number }> => {
+  simulate: async (
+    input: ScenarioInput,
+    signal?: AbortSignal,
+  ): Promise<{ data: SimulationResult; latencyMs: number }> => {
     const t0 = performance.now();
     const data = await fetchJson<SimulationResult>("/simulate", {
       method: "POST",
       body: JSON.stringify(input),
+      signal,
     });
     return { data, latencyMs: Math.round(performance.now() - t0) };
   },
@@ -50,10 +54,11 @@ export const api = {
   },
   getMlMetrics: () => fetchJson<MlMetricsPayload>("/ml/metrics"),
   retrainModels: () => fetchJson<{ status: string; metrics: MlMetricsPayload }>("/ml/retrain", { method: "POST" }),
-  getHotspots: (params: { hour: number; rain_mm: number; surge_pct: number }) =>
+  getHotspots: (params: { hour: number; rain_mm: number; surge_pct: number }, signal?: AbortSignal) =>
     fetchJson<HotspotsPayload>("/ml/hotspots", {
       method: "POST",
       body: JSON.stringify(params),
+      signal,
     }),
   recommendCommuter: (payload: ScenarioInput & { origin_id: string; destination_id: string }) =>
     fetchJson<{ origin_id: string; destination_id: string; options: CommuterOption[] }>(

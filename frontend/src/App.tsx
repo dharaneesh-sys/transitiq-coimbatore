@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CommuterView } from "./components/CommuterView";
 import { FleetOptimizerView } from "./components/FleetOptimizerView";
-import { KpiStrip } from "./components/KpiStrip";
+import { KpiStrip, StoryBanner } from "./components/KpiStrip";
 import { LayoutShell, type AppTab } from "./components/LayoutShell";
 import { ModelLabView } from "./components/ModelLabView";
 import { ScenarioDrawer } from "./components/ScenarioDrawer";
@@ -45,26 +45,40 @@ export default function App() {
   const [forecastRouteId, setForecastRouteId] = useState("CBE-S11");
   const [forecast24h, setForecast24h] = useState<ForecastPoint[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [refreshIntervalSec, setRefreshIntervalSec] = useState<number>(0); // 0 = manual/auto-on-change
+  const simAbortRef = useRef<AbortController | null>(null);
+  const debounceTimerRef = useRef<number | null>(null);
 
   const runSimulation = useCallback(async (input: ScenarioInput) => {
+    // Cancel any stale in-flight request so rapid slider changes never stall or overwrite newer data
+    simAbortRef.current?.abort();
+    const controller = new AbortController();
+    simAbortRef.current = controller;
+
     setRunning(true);
     setError(null);
     try {
       const [{ data, latencyMs: ms }, hs] = await Promise.all([
-        api.simulate(input),
-        api.getHotspots({ hour: input.hour, rain_mm: input.rain_mm, surge_pct: input.surge_pct }),
+        api.simulate(input, controller.signal),
+        api.getHotspots(
+          { hour: input.hour, rain_mm: input.rain_mm, surge_pct: input.surge_pct },
+          controller.signal,
+        ),
       ]);
+      if (controller.signal.aborted) return;
       setResult(data);
       setLatencyMs(ms);
       setHotspots(hs);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Backend API unreachable");
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setError(err instanceof Error ? err.message : "Could not reach backend server.");
     } finally {
-      setRunning(false);
+      if (!controller.signal.aborted) {
+        setRunning(false);
+      }
     }
   }, []);
 
-  // Initial bootstrap: load network, offline basemap, metrics & initial scenario
   useEffect(() => {
     Promise.all([api.getNetwork(), api.getOfflineBasemap(), api.getMlMetrics()])
       .then(([net, basemap, metrics]) => {
@@ -74,11 +88,10 @@ export default function App() {
         return runSimulation(DEFAULT_SCENARIO);
       })
       .catch((err) => {
-        setError(err instanceof Error ? err.message : "Failed to connect to TRANSITIQ backend (:8000)");
+        setError(err instanceof Error ? err.message : "Could not connect to backend (:8000).");
       });
   }, [runSimulation]);
 
-  // Refresh 24h ML curve whenever corridor or scenario changes
   useEffect(() => {
     if (!network) return;
     api
@@ -91,11 +104,51 @@ export default function App() {
       })
       .then((res) => setForecast24h(res.points))
       .catch(() => {});
-  }, [network, forecastRouteId, scenario.day_of_week, scenario.rain_mm, scenario.traffic_level, scenario.surge_route_id, scenario.surge_pct]);
+  }, [
+    network,
+    forecastRouteId,
+    scenario.day_of_week,
+    scenario.rain_mm,
+    scenario.traffic_level,
+    scenario.surge_route_id,
+    scenario.surge_pct,
+  ]);
+
+  // Optional live polling interval controlled by user on the map (10s / 30s / 60s)
+  useEffect(() => {
+    if (!network || refreshIntervalSec <= 0) return;
+    const id = window.setInterval(() => {
+      void runSimulation(scenario);
+    }, refreshIntervalSec * 1000);
+    return () => window.clearInterval(id);
+  }, [network, refreshIntervalSec, scenario, runSimulation]);
 
   const handleScenarioChange = (patch: Partial<ScenarioInput>) => {
     setActivePresetId(null);
-    setScenario((prev) => ({ ...prev, ...patch }));
+    setScenario((prev) => {
+      const next = { ...prev, ...patch };
+      // Smooth debounced auto-update so every slider/dropdown responds without needing an extra click
+      if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = window.setTimeout(() => {
+        void runSimulation(next);
+      }, 220);
+      return next;
+    });
+  };
+
+  const handleSyncToNow = () => {
+    const now = new Date();
+    const jsDay = now.getDay(); // 0=Sun..6=Sat
+    const dayOfWeek = jsDay === 0 ? 6 : jsDay - 1; // 0=Mon..6=Sun
+    const hour = now.getHours();
+    const isPeak = (hour >= 8 && hour <= 10) || (hour >= 17 && hour <= 20);
+    handleScenarioChange({
+      hour,
+      day_of_week: dayOfWeek,
+      traffic_level: isPeak ? "heavy" : "moderate",
+      rain_mm: 0,
+      incident: isPeak ? "ganapathy_choke" : "none",
+    });
   };
 
   const handleSelectPreset = (preset: PresetDef) => {
@@ -134,12 +187,12 @@ export default function App() {
 
   if (error && !network) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#0A0E14] p-6 text-center text-[#E8EEF5]">
-        <div className="max-w-md rounded-lg border border-[#EF4444]/40 bg-[#111722] p-6">
-          <h1 className="font-display text-lg font-semibold text-white">TRANSITIQ backend offline</h1>
-          <p className="mt-2 text-xs text-[#94A3B8]">{error}</p>
-          <p className="font-mono-num mt-3 rounded bg-[#0A0E14] p-2 text-[11px] text-[#14B8D4]">
-            uvicorn api.main:app --port 8000
+      <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#F5F7FA] p-6 text-center text-[#0F172A]">
+        <div className="max-w-md rounded-xl border border-[#FCA5A5] bg-white p-6 shadow-sm">
+          <h1 className="font-display text-lg font-bold">Backend server is not running</h1>
+          <p className="mt-2 text-sm text-[#475569]">{error}</p>
+          <p className="font-mono-num mt-3 rounded-lg bg-[#F1F5F9] p-2.5 text-xs text-[#0E7490]">
+            ./start.sh
           </p>
         </div>
       </div>
@@ -148,8 +201,8 @@ export default function App() {
 
   if (!network) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#0A0E14] text-sm text-[#8C9BAE]">
-        Initializing Coimbatore TNSTC telemetry & ML artifacts…
+      <div className="flex h-screen w-screen items-center justify-center bg-[#F5F7FA] text-sm font-medium text-[#475569]">
+        Loading Coimbatore bus map and AI models…
       </div>
     );
   }
@@ -161,19 +214,16 @@ export default function App() {
       offlineMode={offlineMode}
       onToggleOffline={() => setOfflineMode((v) => !v)}
       latencyMs={latencyMs}
-      presets={network.presets}
-      activePresetId={activePresetId}
-      onSelectPreset={handleSelectPreset}
     >
       {activeTab === "command" && (
         <div className="flex h-full w-full flex-col overflow-hidden lg:flex-row">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-3">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4">
             {error && (
-              <div className="rounded-md border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-2 text-xs text-[#FCA5A5]">
+              <div className="rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#DC2626]">
                 {error}
               </div>
             )}
-            {result && <KpiStrip result={result} compact />}
+            {result && <StoryBanner result={result} />}
             <div className="min-h-0 flex-1">
               <TransitMap
                 network={network}
@@ -182,12 +232,16 @@ export default function App() {
                 offlineBasemap={offlineBasemap}
                 offlineMode={offlineMode}
                 selectedRouteId={selectedRouteId}
+                refreshIntervalSec={refreshIntervalSec}
+                onRefreshIntervalChange={setRefreshIntervalSec}
+                onSyncToNow={handleSyncToNow}
                 onSelectRoute={(rid) => {
                   setSelectedRouteId(rid);
                   setForecastRouteId(rid);
                 }}
               />
             </div>
+            {result && <KpiStrip result={result} />}
           </div>
           <ScenarioDrawer
             scenario={scenario}
@@ -208,8 +262,8 @@ export default function App() {
         (result ? (
           <FleetOptimizerView result={result} />
         ) : (
-          <div className="flex h-full items-center justify-center p-6 text-xs text-[#8C9BAE]">
-            {error ?? "Running initial MILP fleet optimization…"}
+          <div className="flex h-full items-center justify-center p-6 text-sm text-[#64748B]">
+            {error ?? "Preparing bus plan…"}
           </div>
         ))}
 
