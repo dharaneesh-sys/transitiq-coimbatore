@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { MapPin, RefreshCw } from "lucide-react";
+import { FlaskConical, MapPin, RefreshCw } from "lucide-react";
 import {
   Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
+  Line,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -35,6 +36,7 @@ export function ModelLabView({
   onRetrain,
 }: ModelLabViewProps) {
   const [retraining, setRetraining] = useState(false);
+  const [retrainMsg, setRetrainMsg] = useState<string | null>(null);
   const [retrainError, setRetrainError] = useState<string | null>(null);
 
   const selectedCorridor =
@@ -43,8 +45,10 @@ export function ModelLabView({
   const handleRetrain = async () => {
     setRetraining(true);
     setRetrainError(null);
+    setRetrainMsg(null);
     try {
       await onRetrain();
+      setRetrainMsg("AI models retrained successfully on the synthetic 90-day split.");
     } catch (err) {
       setRetrainError(err instanceof Error ? err.message : "Could not retrain models right now.");
     } finally {
@@ -53,11 +57,16 @@ export function ModelLabView({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#F5F7FA] p-4 lg:p-6">
+    <div className="h-full overflow-y-auto p-4 lg:p-6">
       <div className="mx-auto max-w-6xl space-y-5">
         {retrainError && (
           <div className="rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-2.5 text-xs font-medium text-[#DC2626]">
             {retrainError}
+          </div>
+        )}
+        {retrainMsg && (
+          <div className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-2.5 text-xs font-medium text-[#15803D]">
+            {retrainMsg}
           </div>
         )}
 
@@ -68,7 +77,7 @@ export function ModelLabView({
             </h1>
             <p className="mt-0.5 text-sm text-[#475569]">
               {metrics
-                ? `Trained on ${metrics.dataset_rows.toLocaleString()} hourly records (90 days). Last trained ${metrics.last_trained_at}.`
+                ? `${metrics.dataset_rows.toLocaleString()} hourly records (synthetic corpus). Last trained ${metrics.last_trained_at}.`
                 : "Loading AI model details…"}
             </p>
           </div>
@@ -82,6 +91,16 @@ export function ModelLabView({
           </button>
         </div>
 
+        {/* Plain-English synthetic data note */}
+        {metrics && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]">
+            <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
+            <p className="leading-relaxed">
+              <strong>Synthetic data note:</strong> {metrics.evaluation_context} Split: {metrics.split_strategy}.
+            </p>
+          </div>
+        )}
+
         {/* Benchmark table */}
         {metrics && (
           <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
@@ -89,7 +108,7 @@ export function ModelLabView({
               Accuracy test on unseen days (XGBoost + LightGBM vs baseline)
             </h2>
             <p className="mb-3 text-xs text-[#64748B]">
-              Higher R² (closer to 1.0) and lower error (MAE / RMSE in passengers) mean better predictions.
+              Higher R² (closer to 1.0) and lower error (MAE / RMSE in passengers) mean better fit to the holdout window.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -125,15 +144,17 @@ export function ModelLabView({
           </div>
         )}
 
-        {/* 24-hour curve + Why AI predicted this (SHAP) */}
+        {/* 24-hour curve with PROPER 90% uncertainty band + exact ensemble TreeSHAP */}
         <div className="grid gap-4 lg:grid-cols-12">
           <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-7">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-sm font-bold text-[#0F172A]">
-                  Expected crowd across 24 hours
+                  Expected crowd across 24 hours (with 90% range)
                 </h2>
-                <p className="text-xs text-[#64748B]">Red dashed line shows how many riders current buses can seat.</p>
+                <p className="text-xs text-[#64748B]">
+                  Shaded range covers ~{metrics?.interval.empirical_coverage_pct ?? 90}% of holdout days.
+                </p>
               </div>
               <select
                 value={forecastRouteId}
@@ -147,18 +168,20 @@ export function ModelLabView({
                 ))}
               </select>
             </div>
-            <div className="h-[250px] w-full">
+            <div className="h-[255px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={forecast24h}>
+                <ComposedChart data={forecast24h}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                   <XAxis dataKey="hour" stroke="#475569" tick={{ fontSize: 10 }} interval={2} />
                   <YAxis stroke="#475569" tick={{ fontSize: 11 }} />
                   <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#FFFFFF",
-                      border: "1px solid #CBD5E1",
-                      borderRadius: "8px",
-                      fontSize: "12px",
+                    contentStyle={{ backgroundColor: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "8px", fontSize: "12px" }}
+                    formatter={(value: number, name: string, props: { payload?: ForecastPoint }) => {
+                      if (name === "lower_base") return [null, null];
+                      if (name === "90% range" && props.payload) {
+                        return [`${props.payload.lower_90} – ${props.payload.upper_90} riders`, "90% likely range"];
+                      }
+                      return [`${value} riders`, name];
                     }}
                   />
                   {forecast24h[0] && (
@@ -169,9 +192,10 @@ export function ModelLabView({
                       label={{ value: "Current bus capacity", position: "insideTopRight", fill: "#DC2626", fontSize: 10 }}
                     />
                   )}
-                  <Area type="monotone" dataKey="upper_90" stroke="none" fill="#0E7490" fillOpacity={0.12} name="High estimate" isAnimationActive={false} />
-                  <Area type="monotone" dataKey="predicted" stroke="#0E7490" strokeWidth={2.5} fill="#0E7490" fillOpacity={0.18} name="Expected riders" isAnimationActive={false} />
-                </AreaChart>
+                  <Area type="monotone" dataKey="lower_90" stackId="ci" stroke="none" fill="transparent" name="lower_base" legendType="none" isAnimationActive={false} />
+                  <Area type="monotone" dataKey="band" stackId="ci" stroke="none" fill="#059669" fillOpacity={0.18} name="90% range" isAnimationActive={false} />
+                  <Line type="monotone" dataKey="predicted" stroke="#059669" strokeWidth={2.5} dot={false} name="Expected riders" isAnimationActive={false} />
+                </ComposedChart>
               </ResponsiveContainer>
             </div>
           </div>
@@ -181,36 +205,25 @@ export function ModelLabView({
               Why AI predicted this ({selectedCorridor?.short_name ?? ""})
             </h2>
             <p className="mb-3 text-xs text-[#64748B]">
-              Feature explanation (TreeSHAP): teal pushes crowd up, amber pushes it down.
+              Exact combined XGBoost + LightGBM explanation (TreeSHAP).
             </p>
             {selectedCorridor && (
               <>
                 <div className="font-mono-num mb-3 flex items-center justify-between rounded-lg bg-[#F1F5F9] px-3 py-2 text-xs">
-                  <span className="text-[#475569]">Typical base: {selectedCorridor.shap.base_value}</span>
-                  <span className="font-bold text-[#0E7490]">Predicted: {selectedCorridor.shap.prediction}</span>
+                  <span className="text-[#475569]">Base: {selectedCorridor.shap.base_value}</span>
+                  <span className="font-bold text-[#0E7490]">Final: {selectedCorridor.shap.prediction} riders</span>
                 </div>
-                <div className="h-[205px] w-full">
+                <div className="h-[210px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={selectedCorridor.shap.drivers}
-                      layout="vertical"
-                      margin={{ left: 6, right: 16 }}
-                    >
+                    <BarChart data={selectedCorridor.shap.drivers} layout="vertical" margin={{ left: 6, right: 16 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
                       <XAxis type="number" stroke="#475569" tick={{ fontSize: 10 }} />
                       <YAxis type="category" dataKey="driver" width={145} stroke="#334155" tick={{ fontSize: 10 }} />
                       <ReferenceLine x={0} stroke="#94A3B8" />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "#FFFFFF",
-                          border: "1px solid #CBD5E1",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                        }}
-                      />
-                      <Bar dataKey="impact" radius={[0, 3, 3, 0]} isAnimationActive={false}>
+                      <Tooltip contentStyle={{ backgroundColor: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "8px", fontSize: "12px" }} />
+                      <Bar dataKey="impact" name="Rider effect" radius={[0, 3, 3, 0]} isAnimationActive={false}>
                         {selectedCorridor.shap.drivers.map((d, i) => (
-                          <Cell key={i} fill={d.impact >= 0 ? "#0E7490" : "#D97706"} />
+                          <Cell key={i} fill={d.kind === "post_model" ? "#065F46" : d.impact >= 0 ? "#059669" : "#6EE7B7"} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -236,10 +249,7 @@ export function ModelLabView({
                       <span className="font-mono-num font-semibold text-[#0E7490]">{f.importance}%</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                      <div
-                        className="h-full rounded-full bg-[#0E7490]"
-                        style={{ width: `${Math.min(100, f.importance * 2.5)}%` }}
-                      />
+                      <div className="h-full rounded-full bg-[#0E7490]" style={{ width: `${Math.min(100, f.importance * 2.5)}%` }} />
                     </div>
                   </div>
                 ))}
@@ -249,32 +259,29 @@ export function ModelLabView({
 
           {hotspots && (
             <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs lg:col-span-7">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-display flex items-center gap-1.5 text-sm font-bold text-[#0F172A]">
                     <MapPin className="h-4 w-4 text-[#E11D48]" />
-                    Areas missing nearby buses (DBSCAN clustering)
+                    Areas missing nearby buses (DBSCAN, km distance)
                   </h2>
                   <p className="text-xs text-[#64748B]">
-                    Scanned {hotspots.total_pings} commuter locations → found {hotspots.cluster_count} busy clusters.
+                    Synthetic pings ({hotspots.total_pings}) grouped using real great-circle distance (ε = {hotspots.eps_km} km).
                   </p>
                 </div>
                 <span className="font-mono-num rounded-md bg-[#FFF1F2] px-2.5 py-1 text-[11px] font-semibold text-[#BE123C]">
-                  ~{hotspots.proposed_feeder.estimated_daily_capture} riders/day
+                  {hotspots.proposed_feeder.length_km} km loop
                 </span>
               </div>
+              <p className="mb-3 text-[11px] text-[#64748B]">
+                Suggested feeder: <strong>{hotspots.proposed_feeder.name}</strong> ({hotspots.proposed_feeder.routing_method}).
+              </p>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {hotspots.clusters.map((cl) => (
                   <div key={cl.cluster_id} className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#0F172A]">{cl.name}</span>
-                      <span
-                        className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                          cl.underserved
-                            ? "bg-[#FFF1F2] text-[#BE123C]"
-                            : "bg-[#FFFBEB] text-[#B45309]"
-                        }`}
-                      >
+                      <span className="shrink-0 rounded-md bg-[#FFF1F2] px-2 py-0.5 text-[10px] font-semibold text-[#BE123C]">
                         {cl.distance_to_stop_km} km walk
                       </span>
                     </div>

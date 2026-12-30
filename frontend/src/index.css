@@ -2,16 +2,15 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 @theme {
-  --color-canvas: #F5F7FA;
-  --color-surface: #FFFFFF;
-  --color-line: #E2E8F0;
-  --color-ink: #0F172A;
-  --color-muted: #475569;
-  --color-brand: #0E7490;
-  --color-good: #16A34A;
-  --color-warn: #D97706;
+  --color-canvas: #E9F6EE;
+  --color-surface: rgba(255, 255, 255, 0.58);
+  --color-line: rgba(5, 150, 105, 0.22);
+  --color-ink: #0B251B;
+  --color-muted: #3A5F4E;
+  --color-brand: #059669;
+  --color-brand-dark: #047857;
+  --color-good: #059669;
   --color-bad: #DC2626;
-  --color-bypass: #7C3AED;
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -24,10 +23,32 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #F5F7FA;
-    color: #0F172A;
+    background-color: #E6F4EC;
+    color: #0B251B;
     font-family: "Inter", system-ui, sans-serif;
+    position: relative;
   }
+}
+
+/* Strong frosted glassmorphism (NO gradients) */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 12px 34px rgba(6, 78, 59, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid rgba(5, 150, 105, 0.2);
+  box-shadow:
+    0 8px 26px rgba(6, 78, 59, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
 }
 
 .font-display {
@@ -39,14 +60,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Friendly, visible range sliders */
+/* Solid green range slider (no gradient) */
 input[type="range"].clean-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: #CBD5E1;
+  background: rgba(5, 150, 105, 0.24);
   outline: none;
   cursor: pointer;
 }
@@ -57,9 +78,9 @@ input[type="range"].clean-slider::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #0E7490;
+  background: #059669;
   border: 2.5px solid #FFFFFF;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 2px 8px rgba(6, 78, 59, 0.32);
   cursor: pointer;
 }
 
@@ -67,42 +88,46 @@ input[type="range"].clean-slider::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #0E7490;
+  background: #059669;
   border: 2.5px solid #FFFFFF;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 2px 8px rgba(6, 78, 59, 0.32);
   cursor: pointer;
 }
 
-/* Clean light MapLibre popups & controls */
+/* Frosted green-tinted MapLibre popups & controls */
 .maplibregl-popup-content {
-  background: #FFFFFF !important;
-  color: #0F172A !important;
-  border: 1px solid #CBD5E1 !important;
-  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  color: #0B251B !important;
+  border: 1px solid rgba(5, 150, 105, 0.28) !important;
+  border-radius: 14px !important;
   padding: 12px 14px !important;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 14px 32px rgba(6, 78, 59, 0.14) !important;
   font-family: "Inter", system-ui, sans-serif !important;
 }
 
 .maplibregl-popup-tip {
-  border-top-color: #FFFFFF !important;
-  border-bottom-color: #FFFFFF !important;
+  border-top-color: rgba(255, 255, 255, 0.78) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.78) !important;
 }
 
 .maplibregl-ctrl-group {
-  background: #FFFFFF !important;
-  border: 1px solid #CBD5E1 !important;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1) !important;
-  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.68) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(5, 150, 105, 0.22) !important;
+  box-shadow: 0 6px 18px rgba(6, 78, 59, 0.1) !important;
+  border-radius: 10px !important;
   overflow: hidden;
 }
 
 .maplibregl-ctrl-group button {
-  background: #FFFFFF !important;
+  background: transparent !important;
 }
 
 .maplibregl-ctrl-attrib {
-  background: rgba(255, 255, 255, 0.85) !important;
-  color: #475569 !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(10px) !important;
+  color: #3A5F4E !important;
   font-size: 10px !important;
 }

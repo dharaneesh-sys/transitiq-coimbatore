@@ -1,5 +1,5 @@
 import type {
-  CommuterOption,
+  CommuterResponse,
   ForecastPoint,
   HotspotsPayload,
   MlMetricsPayload,
@@ -21,9 +21,45 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface LiveConditionsPayload {
+  city: string;
+  fetched_at: string;
+  weather: {
+    source: string;
+    live: boolean;
+    temp_c: number | null;
+    humidity_pct?: number;
+    rain_mm: number | null;
+    wind_kmph?: number;
+    condition: string;
+    observed_at?: string;
+    error?: string;
+  };
+  traffic: {
+    source: string;
+    live: boolean;
+    traffic_level: "low" | "moderate" | "heavy" | null;
+    avg_speed_kmph: number | null;
+    congestion_pct: number | null;
+    corridors: {
+      route_id: string;
+      label: string;
+      current_speed_kmph?: number;
+      free_flow_speed_kmph?: number;
+      congestion_pct?: number;
+      error?: string;
+    }[];
+    setup_hint?: string | null;
+  };
+}
+
 export const api = {
+  getHealth: () =>
+    fetchJson<{ status: string; simulation_mode: boolean; offline_ready: boolean; models_loaded: boolean }>("/health"),
   getNetwork: () => fetchJson<NetworkPayload>("/network"),
   getOfflineBasemap: () => fetchJson<GeoJSON.FeatureCollection>("/map/offline-basemap"),
+  getLiveConditions: (force = false) =>
+    fetchJson<LiveConditionsPayload>(`/live/conditions?force=${force ? "true" : "false"}`),
   simulate: async (
     input: ScenarioInput,
     signal?: AbortSignal,
@@ -50,7 +86,9 @@ export const api = {
       traffic_level: params.traffic_level,
       surge_pct: String(params.surge_pct),
     });
-    return fetchJson<{ route_id: string; points: ForecastPoint[] }>(`/forecast/24h?${q.toString()}`);
+    return fetchJson<{ route_id: string; dataset_kind: string; interval_method: string; points: ForecastPoint[] }>(
+      `/forecast/24h?${q.toString()}`,
+    );
   },
   getMlMetrics: () => fetchJson<MlMetricsPayload>("/ml/metrics"),
   retrainModels: () => fetchJson<{ status: string; metrics: MlMetricsPayload }>("/ml/retrain", { method: "POST" }),
@@ -61,11 +99,8 @@ export const api = {
       signal,
     }),
   recommendCommuter: (payload: ScenarioInput & { origin_id: string; destination_id: string }) =>
-    fetchJson<{ origin_id: string; destination_id: string; options: CommuterOption[] }>(
-      "/passenger/recommend",
-      {
-        method: "POST",
-        body: JSON.stringify(payload),
-      },
-    ),
+    fetchJson<CommuterResponse>("/passenger/recommend", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };

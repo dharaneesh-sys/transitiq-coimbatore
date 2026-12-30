@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, CloudRain, Play, RotateCcw, Shield, ShieldOff, Sparkles, Zap } from "lucide-react";
+import { ChevronDown, ChevronUp, CloudRain, Play, Radio, RotateCcw, Shield, ShieldOff, Sparkles, Zap } from "lucide-react";
+import type { LiveConditionsPayload } from "../lib/api";
 import type { CorridorDef, IncidentDef, PresetDef, ScenarioInput, TrafficLevel } from "../types/api";
 
 interface ScenarioDrawerProps {
@@ -9,6 +10,8 @@ interface ScenarioDrawerProps {
   presets: PresetDef[];
   activePresetId: string | null;
   running: boolean;
+  liveConditions: LiveConditionsPayload | null;
+  onApplyLive: () => void;
   onChange: (patch: Partial<ScenarioInput>) => void;
   onSelectPreset: (preset: PresetDef) => void;
   onRun: () => void;
@@ -27,12 +30,12 @@ const FRIENDLY_PRESET_NAME: Record<string, { title: string; sub: string }> = {
     sub: "6:30 PM · Sathy Rd jammed · +45% crowd",
   },
   avinashi_tidel: {
-    title: "College + Tidel Park rush",
-    sub: "5:45 PM · Avinashi Rd busy · +50% crowd",
+    title: "Avinashi – Tiruppur surge",
+    sub: "5:45 PM · Highway + Airport rush · +50%",
   },
   ukkadam_hospital: {
-    title: "Weekend market + Hospital",
-    sub: "7:00 PM · Ukkadam busy · CMCH protected",
+    title: "Pollachi / Ukkadam + CMCH",
+    sub: "7:00 PM · South hub busy · Hospital protected",
   },
 };
 
@@ -43,6 +46,8 @@ export function ScenarioDrawer({
   presets,
   activePresetId,
   running,
+  liveConditions,
+  onApplyLive,
   onChange,
   onSelectPreset,
   onRun,
@@ -51,24 +56,60 @@ export function ScenarioDrawer({
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   return (
-    <aside className="flex h-full w-full shrink-0 flex-col border-l border-[#E2E8F0] bg-white lg:w-[330px]">
-      <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3">
+    <aside className="glass-panel flex h-full w-full shrink-0 flex-col border-l border-emerald-600/20 lg:w-[335px]">
+      <div className="flex items-center justify-between border-b border-emerald-600/15 px-4 py-3">
         <div>
-          <h2 className="font-display text-sm font-bold text-[#0F172A]">Try a real situation</h2>
-          <p className="text-[11px] text-[#64748B]">Click any button below to test the AI live</p>
+          <h2 className="font-display text-sm font-bold text-[#0B251B]">Try a real situation</h2>
+          <p className="text-[11px] text-[#3A5F4E]">50 km radius · 19 routes · 61 stops</p>
         </div>
         <button
           onClick={onReset}
           title="Return to normal morning traffic"
-          className="flex items-center gap-1 rounded-md border border-[#E2E8F0] px-2.5 py-1 text-[11px] font-medium text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+          className="flex items-center gap-1 rounded-lg border border-emerald-600/25 bg-white/60 px-2.5 py-1 text-[11px] font-medium text-emerald-900 transition-colors hover:bg-emerald-500/15"
         >
           <RotateCcw className="h-3 w-3" />
           Reset
         </button>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        {/* Step 1: One-click easy situations */}
+      <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5">
+        {/* Live Coimbatore feed card */}
+        {liveConditions && (
+          <div className="glass-card rounded-xl p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-900">
+                <Radio className="h-3.5 w-3.5 text-emerald-600" />
+                Live Coimbatore feeds
+              </div>
+              <button
+                onClick={onApplyLive}
+                className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700"
+              >
+                Use live now
+              </button>
+            </div>
+            <div className="mt-1.5 text-[11px] text-[#0B251B]">
+              <strong>Weather (Open-Meteo):</strong>{" "}
+              {liveConditions.weather.live
+                ? `${liveConditions.weather.temp_c}°C · ${liveConditions.weather.condition} · ${liveConditions.weather.rain_mm} mm rain`
+                : liveConditions.weather.condition}
+            </div>
+            <div className="mt-1 text-[11px] text-[#3A5F4E]">
+              <strong>Traffic (TomTom):</strong>{" "}
+              {liveConditions.traffic.live ? (
+                <span className="font-semibold text-emerald-800">
+                  Live · {liveConditions.traffic.avg_speed_kmph} km/h avg ({liveConditions.traffic.congestion_pct}% slow)
+                </span>
+              ) : (
+                <span>
+                  Add <code>TOMTOM_API_KEY</code> in <code>backend/.env</code> (no mock traffic used).
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Presets */}
         <div className="space-y-2">
           {presets.map((p) => {
             const isCurrent = activePresetId === p.id;
@@ -77,37 +118,37 @@ export function ScenarioDrawer({
               <button
                 key={p.id}
                 onClick={() => onSelectPreset(p)}
-                className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
+                className={`flex w-full items-start gap-2.5 rounded-xl border p-3 text-left backdrop-blur transition-all ${
                   isCurrent
-                    ? "border-[#0E7490] bg-[#ECFEFF] shadow-xs"
-                    : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#94A3B8] hover:bg-white"
+                    ? "border-emerald-600 bg-emerald-600/12 shadow-sm"
+                    : "border-emerald-600/15 bg-white/50 hover:border-emerald-500/45 hover:bg-white/75"
                 }`}
               >
                 <Sparkles
-                  className={`mt-0.5 h-4 w-4 shrink-0 ${isCurrent ? "text-[#0E7490]" : "text-[#94A3B8]"}`}
+                  className={`mt-0.5 h-4 w-4 shrink-0 ${isCurrent ? "text-emerald-700" : "text-emerald-500"}`}
                 />
                 <div>
-                  <div className={`text-xs font-semibold ${isCurrent ? "text-[#0E7490]" : "text-[#0F172A]"}`}>
+                  <div className={`text-xs font-semibold ${isCurrent ? "text-emerald-900" : "text-[#0B251B]"}`}>
                     {friendly.title}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[#64748B]">{friendly.sub}</div>
+                  <div className="mt-0.5 text-[11px] text-[#3A5F4E]">{friendly.sub}</div>
                 </div>
               </button>
             );
           })}
         </div>
 
-        {/* Step 2: Essential simple controls */}
-        <div className="space-y-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+        {/* Essential controls */}
+        <div className="glass-card space-y-3 rounded-xl p-3.5">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#0F172A]">Extra crowd on a road</span>
-              <span className="font-mono-num font-bold text-[#D97706]">+{scenario.surge_pct}%</span>
+              <span className="font-semibold text-[#0B251B]">Extra crowd on a road</span>
+              <span className="font-mono-num font-bold text-emerald-700">+{scenario.surge_pct}%</span>
             </div>
             <select
               value={scenario.surge_route_id}
               onChange={(e) => onChange({ surge_route_id: e.target.value })}
-              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs text-[#0F172A] outline-none focus:border-[#0E7490]"
+              className="w-full rounded-lg border border-emerald-600/25 bg-white/75 px-2.5 py-2 text-xs text-[#0B251B] outline-none focus:border-emerald-600"
             >
               {corridors.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -126,13 +167,13 @@ export function ScenarioDrawer({
             />
           </div>
 
-          <div className="space-y-1.5 border-t border-[#E2E8F0] pt-3">
+          <div className="space-y-1.5 border-t border-emerald-600/15 pt-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
-                <CloudRain className="h-3.5 w-3.5 text-[#0284C7]" />
+              <span className="flex items-center gap-1.5 font-semibold text-[#0B251B]">
+                <CloudRain className="h-3.5 w-3.5 text-emerald-600" />
                 Rainfall
               </span>
-              <span className="font-mono-num font-semibold text-[#0F172A]">
+              <span className="font-mono-num font-semibold text-[#0B251B]">
                 {scenario.rain_mm === 0 ? "Dry" : `${scenario.rain_mm} mm/hr`}
               </span>
             </div>
@@ -147,8 +188,8 @@ export function ScenarioDrawer({
             />
           </div>
 
-          <div className="space-y-1.5 border-t border-[#E2E8F0] pt-3">
-            <div className="text-xs font-semibold text-[#0F172A]">Road traffic</div>
+          <div className="space-y-1.5 border-t border-emerald-600/15 pt-3">
+            <div className="text-xs font-semibold text-[#0B251B]">Road traffic</div>
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
@@ -162,12 +203,8 @@ export function ScenarioDrawer({
                   onClick={() => onChange({ traffic_level: lvl.id })}
                   className={`rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
                     scenario.traffic_level === lvl.id
-                      ? lvl.id === "heavy"
-                        ? "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]"
-                        : lvl.id === "moderate"
-                          ? "border-[#D97706] bg-[#FFFBEB] text-[#B45309]"
-                          : "border-[#16A34A] bg-[#F0FDF4] text-[#15803D]"
-                      : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F1F5F9]"
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-emerald-600/20 bg-white/60 text-[#3A5F4E] hover:bg-emerald-500/10"
                   }`}
                 >
                   {lvl.label}
@@ -177,22 +214,22 @@ export function ScenarioDrawer({
           </div>
         </div>
 
-        {/* Collapsible fine-tuning so judges aren't overwhelmed */}
-        <div className="rounded-xl border border-[#E2E8F0] bg-white">
+        {/* Collapsible fine-tuning */}
+        <div className="glass-card rounded-xl">
           <button
             onClick={() => setShowAdvanced((v) => !v)}
-            className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]"
+            className="flex w-full items-center justify-between px-3.5 py-2.5 text-xs font-semibold text-[#3A5F4E] hover:text-emerald-900"
           >
             <span>More controls (time, jams & fairness)</span>
             {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
 
           {showAdvanced && (
-            <div className="space-y-3 border-t border-[#E2E8F0] px-3.5 py-3">
+            <div className="space-y-3 border-t border-emerald-600/15 px-3.5 py-3">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#0F172A]">Time of day</span>
-                  <span className="font-mono-num font-semibold text-[#0E7490]">
+                  <span className="font-medium text-[#0B251B]">Time of day</span>
+                  <span className="font-mono-num font-semibold text-emerald-700">
                     {String(scenario.hour).padStart(2, "0")}:00 · {DAY_LABELS[scenario.day_of_week]}
                   </span>
                 </div>
@@ -211,8 +248,8 @@ export function ScenarioDrawer({
                       onClick={() => onChange({ day_of_week: idx })}
                       className={`rounded py-1 text-[10px] font-semibold ${
                         scenario.day_of_week === idx
-                          ? "bg-[#0E7490] text-white"
-                          : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
+                          ? "bg-emerald-600 text-white"
+                          : "bg-white/60 text-[#3A5F4E] hover:bg-emerald-500/10"
                       }`}
                     >
                       {d}
@@ -221,15 +258,15 @@ export function ScenarioDrawer({
                 </div>
               </div>
 
-              <div className="space-y-1.5 border-t border-[#E2E8F0] pt-3">
-                <label className="flex items-center gap-1.5 text-xs font-medium text-[#0F172A]">
-                  <Zap className="h-3.5 w-3.5 text-[#D97706]" />
+              <div className="space-y-1.5 border-t border-emerald-600/15 pt-3">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[#0B251B]">
+                  <Zap className="h-3.5 w-3.5 text-emerald-600" />
                   Traffic jam location
                 </label>
                 <select
                   value={scenario.incident}
                   onChange={(e) => onChange({ incident: e.target.value })}
-                  className="w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs text-[#0F172A] outline-none focus:border-[#0E7490]"
+                  className="w-full rounded-lg border border-emerald-600/25 bg-white/75 px-2.5 py-1.5 text-xs text-[#0B251B] outline-none focus:border-emerald-600"
                 >
                   {incidents.map((inc) => (
                     <option key={inc.id} value={inc.id}>
@@ -239,27 +276,27 @@ export function ScenarioDrawer({
                 </select>
               </div>
 
-              <div className="space-y-2 border-t border-[#E2E8F0] pt-3">
+              <div className="space-y-2 border-t border-emerald-600/15 pt-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#0F172A]">Protect essential routes</span>
+                  <span className="text-xs font-medium text-[#0B251B]">Protect essential routes</span>
                   <button
                     onClick={() => onChange({ equity_guard: !scenario.equity_guard })}
                     className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
                       scenario.equity_guard
-                        ? "bg-[#F0FDF4] text-[#15803D] ring-1 ring-[#16A34A]/40"
-                        : "bg-[#FEF2F2] text-[#DC2626] ring-1 ring-[#DC2626]/40"
+                        ? "bg-emerald-600/15 text-emerald-900 ring-1 ring-emerald-600/40"
+                        : "bg-red-50 text-red-700 ring-1 ring-red-400"
                     }`}
                   >
                     {scenario.equity_guard ? <Shield className="h-3 w-3" /> : <ShieldOff className="h-3 w-3" />}
                     {scenario.equity_guard ? "On" : "Off"}
                   </button>
                 </div>
-                <p className="text-[11px] text-[#64748B]">
-                  Keeps minimum buses running on hospital (CMCH) and outer-area routes (equity guard).
+                <p className="text-[11px] text-[#3A5F4E]">
+                  Keeps minimum buses running on hospital (CMCH) and regional rural routes.
                 </p>
-                <div className="flex justify-between text-[11px] text-[#475569]">
+                <div className="flex justify-between text-[11px] text-[#3A5F4E]">
                   <span>Focus on busy roads</span>
-                  <span className="font-mono-num font-semibold text-[#0F172A]">
+                  <span className="font-mono-num font-semibold text-[#0B251B]">
                     {Math.round(scenario.equity_weight * 100)}% fairness
                   </span>
                 </div>
@@ -278,12 +315,12 @@ export function ScenarioDrawer({
         </div>
       </div>
 
-      {/* Main action button */}
-      <div className="border-t border-[#E2E8F0] bg-[#F8FAFC] p-4">
+      {/* Main action button — solid emerald green, NO gradient */}
+      <div className="border-t border-emerald-600/15 bg-white/40 p-4 backdrop-blur">
         <button
           onClick={onRun}
           disabled={running}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0E7490] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0C6178] disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-60"
         >
           <Play className="h-4 w-4 fill-current" />
           {running ? "Updating plan…" : "Apply AI plan"}

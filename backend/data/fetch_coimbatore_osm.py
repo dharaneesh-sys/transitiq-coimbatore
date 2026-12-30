@@ -73,10 +73,10 @@ def fetch_osrm_polyline(stop_ids: List[str], client: httpx.Client) -> Dict[str, 
 
 def fetch_overpass_basemap(client: httpx.Client) -> Dict[str, Any]:
     query = """
-    [out:json][timeout:25];
+    [out:json][timeout:45];
     (
-      way["highway"~"^(trunk|primary|secondary)$"](10.95,76.92,11.10,77.07);
-      way["natural"="water"]["name"~"Singanallur|Valankulam|Periyakulam|Ukkadam|Kurichi|Muthannankulam|Selvampathy"](10.95,76.92,11.10,77.07);
+      way["highway"~"^(motorway|trunk|primary)$"](10.60,76.68,11.38,77.38);
+      way["natural"="water"]["name"~"Singanallur|Valankulam|Periyakulam|Ukkadam|Kurichi|Muthannankulam|Selvampathy|Perur|Sulur|Siruvani"](10.60,76.68,11.38,77.38);
     );
     out geom;
     """

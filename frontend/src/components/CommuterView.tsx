@@ -1,26 +1,79 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Clock, Navigation, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import maplibregl, { type GeoJSONSource, type Map as MapLibreMap } from "maplibre-gl";
+import { AlertCircle, ArrowLeftRight, CheckCircle2, Clock, Info, MapPin, Navigation, Users } from "lucide-react";
 import { api } from "../lib/api";
-import type { CommuterOption, NetworkPayload, ScenarioInput } from "../types/api";
+import type { CommuterOption, NetworkPayload, ScenarioInput, StopDef } from "../types/api";
 
 interface CommuterViewProps {
   network: NetworkPayload;
   scenario: ScenarioInput;
+  offlineMode: boolean;
+  offlineBasemap: GeoJSON.FeatureCollection | null;
 }
 
 const QUICK_TRIPS = [
-  { label: "Gandhipuram to CHIL SEZ IT Park", from: "GPM", to: "CHZ" },
-  { label: "Gandhipuram to Tidel Park", from: "GPM", to: "TDP" },
-  { label: "Ukkadam to Singanallur", from: "UKM", to: "SGN" },
-  { label: "Ukkadam to Thudiyalur", from: "UKM", to: "TDL" },
+  { label: "Gandhipuram to Mettupalayam", from: "GPM", to: "MTP" },
+  { label: "Gandhipuram to Avinashi", from: "GPM", to: "AVN" },
+  { label: "Gandhipuram to Marudamalai", from: "GPM", to: "MRD" },
+  { label: "Gandhipuram to Pollachi", from: "GPM", to: "PLC" },
 ];
 
-export function CommuterView({ network, scenario }: CommuterViewProps) {
+function crowdingClass(label: string) {
+  if (label === "Seats available") return "bg-[#ECFDF5] text-[#047857]";
+  if (label === "Standing room") return "bg-[#FFFBEB] text-[#B45309]";
+  return "bg-[#FEF2F2] text-[#B91C1C]";
+}
+
+function buildPassengerStyle(
+  offlineMode: boolean,
+  basemap: GeoJSON.FeatureCollection | null,
+): maplibregl.StyleSpecification {
+  if (offlineMode) {
+    return {
+      version: 8,
+      sources: {
+        "local-osm": { type: "geojson", data: basemap ?? { type: "FeatureCollection", features: [] } },
+      },
+      layers: [
+        { id: "bg", type: "background", paint: { "background-color": "#EEF2F6" } },
+        { id: "water", type: "fill", source: "local-osm", filter: ["==", ["get", "layer"], "water"], paint: { "fill-color": "#BAE6FD" } },
+        { id: "roads-sec", type: "line", source: "local-osm", filter: ["all", ["==", ["get", "layer"], "road"], ["==", ["get", "highway"], "secondary"]], paint: { "line-color": "#CBD5E1", "line-width": 1.2 } },
+        { id: "roads-maj", type: "line", source: "local-osm", filter: ["all", ["==", ["get", "layer"], "road"], ["!=", ["get", "highway"], "secondary"]], paint: { "line-color": "#94A3B8", "line-width": 2.0 } },
+      ],
+    };
+  }
+  return {
+    version: 8,
+    sources: {
+      osm: { type: "raster", tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"], tileSize: 256, attribution: "&copy; OpenStreetMap contributors" },
+    },
+    layers: [
+      { id: "bg", type: "background", paint: { "background-color": "#EEF2F6" } },
+      { id: "osm-layer", type: "raster", source: "osm", paint: { "raster-opacity": 0.8, "raster-saturation": -0.25 } },
+    ],
+  };
+}
+
+export function CommuterView({ network, scenario, offlineMode, offlineBasemap }: CommuterViewProps) {
   const [originId, setOriginId] = useState("GPM");
   const [destinationId, setDestinationId] = useState("TDP");
   const [options, setOptions] = useState<CommuterOption[]>([]);
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [disclaimer, setDisclaimer] = useState(
+    "Waiting times, ride times, and crowding levels are planning estimates for this Coimbatore-inspired network, not live GPS bus arrivals.",
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mapElRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const [mapTick, setMapTick] = useState(0);
+
+  const stopById = useMemo(() => {
+    const m: Record<string, StopDef> = {};
+    for (const s of network.stops) m[s.id] = s;
+    return m;
+  }, [network.stops]);
 
   useEffect(() => {
     let active = true;
@@ -29,13 +82,15 @@ export function CommuterView({ network, scenario }: CommuterViewProps) {
     api
       .recommendCommuter({ ...scenario, origin_id: originId, destination_id: destinationId })
       .then((res) => {
-        if (active) setOptions(res.options);
+        if (!active) return;
+        setOptions(res.options);
+        setSelectedIdx(0);
+        if (res.disclaimer) setDisclaimer(res.disclaimer);
       })
       .catch((err) => {
-        if (active) {
-          setOptions([]);
-          setError(err instanceof Error ? err.message : "Could not load bus options.");
-        }
+        if (!active) return;
+        setOptions([]);
+        setError(err instanceof Error ? err.message : "Could not load bus options.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -45,27 +100,116 @@ export function CommuterView({ network, scenario }: CommuterViewProps) {
     };
   }, [originId, destinationId, scenario]);
 
+  const selectedOption = options[selectedIdx] ?? options[0] ?? null;
+
+  useEffect(() => {
+    const el = mapElRef.current;
+    if (!el) return;
+    for (const mk of markersRef.current) mk.remove();
+    markersRef.current = [];
+    if (mapRef.current) {
+      mapRef.current.remove();
+      mapRef.current = null;
+    }
+
+    const map = new maplibregl.Map({
+      container: el,
+      style: buildPassengerStyle(offlineMode, offlineBasemap),
+      center: network.center,
+      zoom: 11.5,
+      attributionControl: { compact: true },
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("load", () => {
+      map.addSource("legs", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({ id: "legs-casing", type: "line", source: "legs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#FFFFFF", "line-width": 9, "line-opacity": 0.95 } });
+      map.addLayer({ id: "legs-line", type: "line", source: "legs", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 5, "line-opacity": 0.95 } });
+      mapRef.current = map;
+      setMapTick((t) => t + 1);
+    });
+    const ro = new ResizeObserver(() => map.resize());
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      for (const mk of markersRef.current) mk.remove();
+      markersRef.current = [];
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [offlineMode, offlineBasemap, network.center]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const src = map.getSource("legs") as GeoJSONSource | undefined;
+    if (!src) return;
+    for (const mk of markersRef.current) mk.remove();
+    markersRef.current = [];
+
+    if (!selectedOption) {
+      src.setData({ type: "FeatureCollection", features: [] });
+      return;
+    }
+    src.setData({
+      type: "FeatureCollection",
+      features: selectedOption.legs.map((leg, idx) => ({
+        type: "Feature",
+        properties: { color: idx === 0 ? "#059669" : "#065F46" },
+        geometry: { type: "LineString", coordinates: leg.geometry },
+      })),
+    });
+
+    const bounds = new maplibregl.LngLatBounds();
+    for (const leg of selectedOption.legs) for (const pt of leg.geometry) bounds.extend(pt);
+
+    const seq = selectedOption.stop_ids_sequence ?? [];
+    seq.forEach((sid, idx) => {
+      const s = stopById[sid];
+      if (!s) return;
+      bounds.extend([s.lng, s.lat]);
+      const isStart = idx === 0;
+      const isEnd = idx === seq.length - 1;
+      const isTransfer = sid === selectedOption.transfer_stop_id;
+      const el = document.createElement("div");
+      if (isStart || isEnd || isTransfer) {
+        const bg = isStart ? "#0E7490" : isEnd ? "#16A34A" : "#7C3AED";
+        const tag = isStart ? "Start" : isEnd ? "End" : "Change";
+        el.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;"><div style="padding:2px 6px;border-radius:999px;background:${bg};color:#fff;font-size:10.5px;font-weight:600;white-space:nowrap;">${tag}: ${s.name.split("/")[0].trim()}</div><div style="width:10px;height:10px;margin-top:2px;border-radius:999px;background:${bg};border:2px solid #fff;"></div></div>`;
+      } else {
+        el.innerHTML = `<div style="width:8px;height:8px;border-radius:999px;background:#fff;border:2px solid #0E7490;"></div>`;
+      }
+      markersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: isStart || isEnd || isTransfer ? "bottom" : "center" })
+          .setLngLat([s.lng, s.lat])
+          .addTo(map),
+      );
+    });
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, { padding: { top: 56, bottom: 44, left: 95, right: 85 }, maxZoom: 13.2, duration: 400 });
+    }
+  }, [selectedOption, stopById, mapTick]);
+
   return (
-    <div className="h-full overflow-y-auto bg-[#F5F7FA] p-4 lg:p-6">
-      <div className="mx-auto max-w-4xl space-y-5">
+    <div className="flex h-full flex-col overflow-y-auto p-4 lg:flex-row lg:overflow-hidden lg:p-5">
+      {/* Left journey search & options */}
+      <div className="w-full shrink-0 space-y-4 lg:h-full lg:w-[460px] lg:overflow-y-auto lg:pr-4">
         <div>
           <h1 className="font-display text-xl font-bold text-[#0F172A]">
-            Find the least-crowded bus in Coimbatore
+            Find the best bus in Coimbatore
           </h1>
           <p className="mt-0.5 text-sm text-[#475569]">
-            Pick where you are starting and where you want to go. Times and crowd levels update automatically from the AI plan.
+            Pick your start and destination to see direct buses, changes, waiting times, and how crowded each bus may be.
           </p>
         </div>
 
-        {/* Selector */}
         <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 shadow-xs">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#0F172A]">Starting stop</label>
               <select
                 value={originId}
                 onChange={(e) => setOriginId(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm text-[#0F172A] outline-none focus:border-[#0E7490]"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#0E7490]"
               >
                 {network.stops.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -74,12 +218,23 @@ export function CommuterView({ network, scenario }: CommuterViewProps) {
                 ))}
               </select>
             </div>
+            <div className="flex justify-center">
+              <button
+                onClick={() => {
+                  setOriginId(destinationId);
+                  setDestinationId(originId);
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold text-[#475569] hover:border-[#0E7490] hover:text-[#0E7490]"
+              >
+                <ArrowLeftRight className="h-3 w-3" /> Swap stops
+              </button>
+            </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#0F172A]">Going to</label>
               <select
                 value={destinationId}
                 onChange={(e) => setDestinationId(e.target.value)}
-                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2.5 text-sm text-[#0F172A] outline-none focus:border-[#0E7490]"
+                className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#0E7490]"
               >
                 {network.stops.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -89,8 +244,7 @@ export function CommuterView({ network, scenario }: CommuterViewProps) {
               </select>
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-[#64748B]">Popular trips:</span>
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {QUICK_TRIPS.map((qt) => (
               <button
                 key={qt.label}
@@ -98,7 +252,7 @@ export function CommuterView({ network, scenario }: CommuterViewProps) {
                   setOriginId(qt.from);
                   setDestinationId(qt.to);
                 }}
-                className="flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#334155] transition-colors hover:border-[#0E7490] hover:bg-[#ECFEFF] hover:text-[#0E7490]"
+                className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#334155] hover:border-[#0E7490] hover:bg-[#ECFEFF] hover:text-[#0E7490]"
               >
                 {qt.label}
               </button>
@@ -106,79 +260,96 @@ export function CommuterView({ network, scenario }: CommuterViewProps) {
           </div>
         </div>
 
-        {/* Options */}
         {loading ? (
-          <div className="rounded-xl border border-[#CBD5E1] bg-white p-8 text-center text-sm text-[#64748B]">
-            Checking live bus crowds and travel times…
+          <div className="rounded-xl border border-[#CBD5E1] bg-white p-6 text-center text-sm text-[#64748B]">
+            Checking bus routes and waiting times…
           </div>
         ) : error ? (
-          <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-6 text-center text-sm text-[#DC2626]">
-            {error}
-          </div>
+          <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-4 text-sm text-[#DC2626]">{error}</div>
         ) : options.length === 0 ? (
-          <div className="rounded-xl border border-[#CBD5E1] bg-white p-8 text-center text-sm text-[#64748B]">
-            Please choose two different bus stops above.
+          <div className="rounded-xl border border-[#CBD5E1] bg-white p-6 text-center text-sm text-[#64748B]">
+            Please choose two different stops above.
           </div>
         ) : (
           <div className="space-y-3">
-            {options.map((opt) => (
+            {options.map((opt, idx) => (
               <div
                 key={opt.route_label}
-                className={`rounded-xl border bg-white p-4 shadow-xs ${
-                  opt.recommended ? "border-2 border-[#0E7490]" : "border-[#CBD5E1]"
+                onClick={() => setSelectedIdx(idx)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") setSelectedIdx(idx);
+                }}
+                className={`cursor-pointer rounded-xl border bg-white p-4 shadow-xs transition-all ${
+                  idx === selectedIdx ? "border-2 border-[#0E7490]" : "border-[#CBD5E1] hover:border-[#94A3B8]"
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-display text-base font-bold text-[#0F172A]">
-                        {opt.route_label}
-                      </span>
-                      <span className="rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
-                        {opt.type === "Direct" ? "Direct bus" : "1 bus change"}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {opt.recommended && (
-                        <span className="flex items-center gap-1 rounded-md bg-[#16A34A] px-2 py-0.5 text-[11px] font-semibold text-white">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Best choice
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[#16A34A] px-2 py-0.5 text-[10px] font-semibold text-white">
+                          <CheckCircle2 className="h-3 w-3" /> Best choice
                         </span>
                       )}
+                      <span className="rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-[#475569]">
+                        {opt.type === "Direct" ? "Direct bus" : "1 bus change"}
+                      </span>
+                      <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${crowdingClass(opt.crowding_label)}`}>
+                        {opt.crowding_label}
+                      </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#475569]">{opt.reason}</p>
+                    <div className="font-display mt-1.5 text-sm font-bold text-[#0F172A]">{opt.route_label}</div>
+                    <p className="mt-0.5 text-xs text-[#475569]">{opt.reason}</p>
                   </div>
-                  <div className="font-mono-num text-right">
-                    <div className="text-2xl font-bold text-[#0F172A]">{opt.total_journey_min} min</div>
-                    <div className="text-[11px] text-[#64748B]">total trip time</div>
+                  <div className="font-mono-num shrink-0 text-right">
+                    <div className="text-xl font-bold text-[#0F172A]">{Math.round(opt.total_journey_min)} min</div>
+                    <div className="text-[10px] text-[#64748B]">{opt.distance_km} km</div>
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-5 border-t border-[#E2E8F0] pt-3 text-xs text-[#334155]">
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="h-4 w-4 text-[#0E7490]" />
-                    Wait <strong>{opt.wait_min} min</strong> · Ride <strong>{opt.travel_min} min</strong>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Users className="h-4 w-4 text-[#D97706]" />
-                    <strong>{opt.load_factor_pct}% full</strong> ({opt.crowding_label})
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Navigation className="h-4 w-4 text-[#7C3AED]" />
-                    Bus every <strong>{opt.headway_min} min</strong>
-                  </span>
+                <div className="mt-2.5 flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-2.5 text-xs text-[#334155]">
+                  <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-[#0E7490]" />Wait <strong>{opt.wait_min}m</strong></span>
+                  <span className="flex items-center gap-1"><Navigation className="h-3.5 w-3.5 text-[#0E7490]" />Ride <strong>{opt.travel_min}m</strong></span>
+                  <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5 text-[#64748B]" />Every <strong>{opt.headway_min}m</strong></span>
                 </div>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-1 text-[11px] text-[#64748B]">
-                  {opt.stops_sequence.map((stop, idx) => (
-                    <span key={`${stop}-${idx}`} className="flex items-center gap-1">
-                      <span>{stop}</span>
-                      {idx < opt.stops_sequence.length - 1 && <ArrowRight className="h-3 w-3 text-[#94A3B8]" />}
-                    </span>
+                {opt.service_advisory && (
+                  <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-[#FFFBEB] px-2.5 py-1.5 text-[11px] text-[#92400E]">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+                    {opt.service_advisory}
+                  </div>
+                )}
+
+                <div className="mt-2.5 space-y-1 rounded-lg bg-[#F8FAFC] p-2.5 text-[11px] text-[#475569]">
+                  {opt.legs.map((leg, lIdx) => (
+                    <div key={`${leg.route_id}-${lIdx}`}>
+                      {lIdx > 0 && (
+                        <div className="my-1 flex items-center gap-1 font-semibold text-[#7C3AED]">
+                          <MapPin className="h-3 w-3" /> Change bus at {leg.board_stop_name} (~2–3 min walk)
+                        </div>
+                      )}
+                      <div>
+                        <strong className="text-[#0F172A]">{leg.route_id}</strong> ({leg.board_stop_name} → {leg.alight_stop_name}, {leg.stop_count} stops, {leg.ride_min} min)
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
             ))}
           </div>
         )}
+
+        <div className="flex items-start gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3 text-[11px] text-[#64748B]">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0E7490]" />
+          <p>{disclaimer}</p>
+        </div>
+      </div>
+
+      {/* Right simple route map */}
+      <div className="mt-4 h-[360px] w-full shrink-0 overflow-hidden rounded-xl border border-[#CBD5E1] bg-[#EEF2F6] shadow-xs lg:mt-0 lg:h-full lg:flex-1">
+        <div ref={mapElRef} className="h-full w-full" />
       </div>
     </div>
   );
